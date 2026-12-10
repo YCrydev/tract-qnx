@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serve it as /dev/tract · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=20">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li><a href="01-setup.html">Set up the toolchain</a></li>
+    <li><a href="02-port.html">Build tract for QNX</a></li>
+    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li><a href="06-service.html" aria-current="page">Serve it as /dev/tract</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Step 6</p>
+<h1>Serve it as /dev/tract</h1>
+<p class="lede">So far the model lives inside one program. On QNX the natural way to share it is a resource manager: a process that appears as a file, so any other program can ask for a prediction with <code>open</code>, <code>write</code> and <code>read</code>.</p>
+
+<h2>Run it</h2>
+<pre>scripts/run-service.sh</pre>
+<pre>QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+tractd: serving /proc/boot/mobilenetv2-7.onnx at /dev/tract (150528 floats in, 1000 floats out)
+crw-rw-rw-  1 0 0 0,   1 2026-12-08 19:34 /dev/tract
+cr--r--r--  1 0 0 0,   1 2026-12-08 19:34 /dev/tract-info
+client:  priority 10, 0 busy threads in the background
+answer from /dev/tract:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+model:      /proc/boot/mobilenetv2-7.onnx
+requests:   20
+inference:  last 85670.76 us, worst 95770.06 us
+served at:  priority 10 (last request), 10..10 (all requests)</pre>
+<p>Two programs are involved. <code>tractd</code> owns the model. <code>tract-client</code> knows nothing about tract or ONNX: it writes 150,528 numbers to a file and reads 1,000 back. The last four lines are <code>cat /dev/tract-info</code>.</p>
+
+<h2>The interface</h2>
+<div class="table-scroll"><table>
+  <thead><tr><th>Call</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td><code>write(fd, input, n)</code></td><td>One whole input tensor as raw 32-bit floats. The server runs the model before the call returns.</td></tr>
+    <tr><td><code>read(fd, output, n)</code></td><td>The output tensor, as raw 32-bit floats.</td></tr>
+    <tr><td><code>cat /dev/tract-info</code></td><td>Model name, request count, last and worst inference time, and the priority requests were served at.</td></tr>
+  </tbody>
+</table></div>
+<p>A client in any language is a few lines. In Rust:</p>
+<pre>let mut f = OpenOptions::new().read(true).write(true).open("/dev/tract")?;
+f.write_all(input_bytes)?;        // blocks until the inference is done
+let n = f.read(&amp;mut output)?;</pre>
+
+<h2>How it is built</h2>
+<p>QNX's resource manager library is a C API, and the Rust <code>libc</code> crate does not cover it. So the service is two pieces: a 100-line C shim (<code>bench/c/resmgr.c</code>) that registers the names and handles <code>read</code> and <code>write</code> messages, and Rust code (<code>bench/src/bin/tractd.rs</code>) that owns the model and is called back for each request.</p>
+<pre>/* resmgr.c: the write handler */
+size_t n = _IO_WRITE_GET_NBYTES(msg);
+if (n != g_in_len) return EINVAL;                 /* one whole tensor per write */
+resmgr_msgread(ctp, g_in, n, sizeof(msg-&gt;i));     /* copy it from the client */
+g_out_len = g_infer(g_in, n, g_out, g_out_cap);   /* call into Rust */</pre>
+<pre>// build.rs: compile the shim only for QNX, with qcc
+if os == "qnx" || os == "nto" {
+    cc::Build::new().file("c/resmgr.c").compile("tract_resmgr");
+}</pre>
+<div class="note"><strong>Header order matters.</strong> Include <code>&lt;sys/iofunc.h&gt;</code> before <code>&lt;sys/dispatch.h&gt;</code>. The other way round, the handler's <code>ocb</code> argument is a <code>void *</code> and <code>ocb-&gt;offset</code> does not compile.</div>
+
+<h2>The QNX part: the server runs at the caller's priority</h2>
+<p>A request to a resource manager is a QNX message. When the server receives it, the kernel raises or lowers the server thread to the sender's priority. Nothing in <code>tractd</code> asks for this. It means an urgent client gets an urgent answer, even from a shared service, and a background client cannot hold it up.</p>
+<pre>scripts/run-service.sh priority</pre>
+<p>This starts <code>tractd</code> at the default priority, keeps both CPUs busy with four threads, and sends 5,000 requests from a default-priority client, then 5,000 from a real-time one.</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Client, CPUs busy</th><th>Server ran at</th><th>Round trip p50</th><th>p99</th><th>worst</th></tr></thead>
+  <tbody>
+    <tr><td>Default priority (10)</td><td class="num">priority 10</td><td class="num">13,000 µs</td><td class="num">21,032 µs</td><td class="num">25,009 µs</td></tr>
+    <tr><td><code>SCHED_FIFO</code> priority 50</td><td class="num">priority 50</td><td class="num">21.9 µs</td><td class="num">129 µs</td><td class="num">341 µs</td></tr>
+  </tbody>
+</table></div>
+<h3>Control: is it really priority inheritance?</h3>
+<p>The table above compares two clients at different priorities, so on its own it does not prove the server inherited anything. The control runs the same server code on a channel created with <code>_NTO_CHF_FIXED_PRIORITY</code>, where the server thread keeps its own priority 10. The client is at <code>SCHED_FIFO</code> 50 and sends one request every millisecond. The load runs at <code>SCHED_FIFO</code> 30, between the two, busy 8 ms of every 10 ms on both CPUs. Three runs of 5,000 requests each:</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Channel</th><th>Server ran at</th><th>Requests over 1 ms</th><th>p99</th><th>Worst</th></tr></thead>
+  <tbody>
+    <tr><td>Inherits the client's priority (<code>/dev/tract</code>)</td><td class="num">priority 50</td><td class="num">0 of 5,000 in every run</td><td class="num">208 to 290 µs</td><td class="num">337 to 380 µs</td></tr>
+    <tr><td>Fixed priority (<code>tractd --fixed-priority</code>)</td><td class="num">priority 10</td><td class="num">501 of 5,000 in every run</td><td class="num">7.2 to 8.0 ms</td><td class="num">7.7 to 8.2 ms</td></tr>
+  </tbody>
+</table></div>
+<p>On the fixed-priority channel the server cannot run while the priority 30 load is busy, so one request in every 10 ms waits for the load to pause. With inheritance the server runs at 50, above the load, and no request waits. This is priority inversion, and the channel flag is the only difference.</p>
+<p>A second control keeps the load at the default priority, like the table above. There the fixed-priority server still answers in 21 µs at the median, because QNX hands the CPU straight to it, but its worst answers take 8 to 15 ms against 0.3 ms with inheritance. Raw logs: <code>results/service-control-qnx-x86_64-{1,2,3}.log</code>.</p>
+
+<p>Median of three runs, small control-policy model. <code>tractd</code> itself reports the priority it ran at: 10 for the first client, 50 for the second, with no change to the server between them. The default-priority client is not slow because the model is slow (the model and the server are the same in both rows); it is slow because each request has to wait its turn behind the busy threads, twice.</p>
+<pre>--- client at SCHED_FIFO 50, CPUs busy
+client:  priority 50, 4 busy threads in the background
+round trip over 5000 requests (us): p50 21.70  p99 121.77  p99.9 266.12  max 341.46
+served at:  priority 50 (last request), 10..50 (all requests)</pre>
+
+<h2>A control loop that depends on it: balancing a pole</h2>
+<p>Latency tables are abstract. This is the same effect with a consequence. A cart balances a 3 cm pole; left alone, a pole that short tips over in about a twentieth of a second. Every motor command is an answer from a small policy network (4 inputs, two hidden layers of 32, trained to imitate an LQR controller) served by <code>tractd</code>.</p>
+<div data-viz="balance"></div>
+<div class="table-scroll"><table>
+  <thead><tr><th>Controller</th><th class="num">Answer time (p50)</th><th class="num">Commands per second</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Default priority, CPUs idle</td><td class="num">150 to 166 µs</td><td class="num">500</td><td>Balanced 10 s, 3 of 3 runs</td></tr>
+    <tr><td>Default priority, CPUs busy</td><td class="num">13 to 14 ms</td><td class="num">71 to 73</td><td>Fell after 0.75 s, 0.29 s, 1.67 s</td></tr>
+    <tr><td><code>SCHED_FIFO</code> 50, CPUs busy</td><td class="num">48 to 65 µs</td><td class="num">500</td><td>Balanced 10 s, 3 of 3 runs</td></tr>
+  </tbody>
+</table></div>
+<p>Three runs each, 10 seconds per run. The network, the server and the load are identical in the last two rows. Only the controller's priority differs, and QNX hands that priority to the server with each request.</p>
+<pre>scripts/run-balance.sh
+--- controller at default priority, CPUs idle
+controller: priority 10, 0 busy threads in the background
+commands:   5001 in 10.00 s (500 per second)
+answer time (us): p50 166.1  p99 250.3  max 462.1
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+--- controller at default priority, CPUs busy
+controller: priority 10, 4 busy threads in the background
+commands:   73 in 1.03 s (71 per second)
+answer time (us): p50 13997.0  p99 19980.1  max 21988.0
+result:     FELL after 0.75 s
+--- controller at SCHED_FIFO 50, CPUs busy
+controller: priority 50, 4 busy threads in the background
+commands:   5005 in 10.00 s (500 per second)
+answer time (us): p50 62.2  p99 106.1  max 235.7
+result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
+<div class="note"><strong>What is real and what is simulated.</strong> The pole and cart are a physics model stepped in real time by a high-priority thread inside the same QNX program (<code>bench/src/bin/balance.rs</code>). The policy network, <code>/dev/tract</code>, the scheduling and every timing are real. The commands reach 500 a second, not 1,000, because the controller sleeps between commands. Timings are from QEMU on a cloud VM.</div>
+
+<h2>What that means for a machine</h2>
+<p>A robot arm following a moving part acts on an answer that is one round trip old. The gap that opens is the part's speed times that delay.</p>
+<div data-viz="robot"></div>
+
+<div class="note"><strong>Limits.</strong> One request is served at a time, and the server keeps one result, so this version suits one client per model. All timings are from QEMU on a cloud VM, not hardware.</div>
+    <div class="pager"><a class="btn" href="05-measure.html">← Measure latency and jitter</a><span></span></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=20"></script>
+</body>
+</html>

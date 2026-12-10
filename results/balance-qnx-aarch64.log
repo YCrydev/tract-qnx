@@ -1,0 +1,32 @@
+slog2_api: cannot connect to slogger2 server...errno=No such file or directory
+qcrypto: default tag: 'random'
+qcrypto: loading configuration file '/proc/boot/qcrypto.conf'
+qcrypto: 'openssl-3' plugin loaded
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+tractd: memory locked
+tractd: serving /proc/boot/balance-policy.onnx at /dev/tract (4 floats in, 1 floats out)
+--- controller at default priority, CPUs idle
+controller: priority 10, 0 busy threads in the background
+commands:   2499 in 5.00 s (500 per second)
+answer time (us): p50 685.5  p99 952.0  max 20875.2
+result:     BALANCED for 5 s, largest tilt 1.3 degrees
+--- controller at default priority, CPUs busy
+controller: priority 10, 4 busy threads in the background
+commands:   60 in 0.92 s (65 per second)
+answer time (us): p50 13980.3  p99 22016.7  max 22973.8
+result:     FELL after 0.88 s
+model:      /proc/boot/balance-policy.onnx
+requests:   2559
+inference:  last 511.92 us, worst 18853.33 us
+served at:  priority 10 (last request), 10..10 (all requests)
+--- controller at SCHED_FIFO 50, CPUs busy
+controller: priority 50, 4 busy threads in the background
+commands:   2517 in 5.00 s (503 per second)
+answer time (us): p50 607.7  p99 1016.1  max 1292.2
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+model:      /proc/boot/balance-policy.onnx
+requests:   5076
+inference:  last 331.87 us, worst 18853.33 us
+served at:  priority 50 (last request), 10..50 (all requests)
+TRACT_QNX_DONE
+qemu-system-aarch64: terminating on signal 15 from pid 81619 ()

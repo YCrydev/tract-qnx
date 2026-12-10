@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build tract for QNX · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=20">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li><a href="01-setup.html">Set up the toolchain</a></li>
+    <li><a href="02-port.html" aria-current="page">Build tract for QNX</a></li>
+    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li><a href="06-service.html">Serve it as /dev/tract</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Step 2</p>
+<h1>Build tract for QNX</h1>
+<p class="lede">Hello world always works. Real projects pull in dozens of crates, and a few will assume Linux. Here is how the tract port went: 122 crates, three problems, one of them silent.</p>
+
+<h2>The method</h2>
+<ol>
+  <li>Run <code>cargo check</code> for the QNX target and read the first error.</li>
+  <li>Decide which kind it is: a missing libc function, or a build script that needs a C toolchain.</li>
+  <li>Fix it in the smallest place, keep the fix behind a <code>cfg</code>, and save it as a patch.</li>
+  <li>Repeat until it builds.</li>
+</ol>
+
+<h2>Problem 1: a libc function QNX does not have</h2>
+<p><code>memmap2</code> failed to compile:</p>
+<pre>error[E0425]: cannot find function `madvise` in crate `libc`
+error[E0425]: cannot find value `MADV_NORMAL` in crate `libc`</pre>
+<p>QNX has no <code>madvise()</code>. It has the POSIX version, <code>posix_madvise()</code>, which does the same job for the common hints. The fix keeps other systems untouched:</p>
+<pre>#[cfg(not(any(target_os = "qnx", target_os = "nto")))]
+Normal = libc::MADV_NORMAL,
+#[cfg(any(target_os = "qnx", target_os = "nto"))]
+Normal = libc::POSIX_MADV_NORMAL,</pre>
+<pre>#[cfg(any(target_os = "qnx", target_os = "nto"))]
+{
+    // posix_madvise returns the error number directly
+    let rc = libc::posix_madvise(ptr, len, advice);
+    if rc != 0 { return Err(io::Error::from_raw_os_error(rc)); }
+}</pre>
+<p>One difference to remember: <code>madvise</code> returns -1 and sets <code>errno</code>, while <code>posix_madvise</code> returns the error number itself.</p>
+
+<h3>Using a patched crate</h3>
+<p>Copy the crate into your repository and point Cargo at it. Every crate in the tree then uses your copy:</p>
+<pre>[patch.crates-io]
+memmap2 = { path = "third_party/memmap2" }</pre>
+<p>Keep the change as a diff too (<code>patches/memmap2-0.9.12-qnx.patch</code>), so it can be reviewed and sent upstream.</p>
+
+<h2>Problem 2: a build script that compiles assembly</h2>
+<p><code>tract-linalg</code> assembles hand-written SIMD kernels in its build script, using the <code>cc</code> crate. For a QNX target, <code>cc</code> looks for <code>qcc</code> and the QNX archiver (<code>ntox86_64-ar</code> or <code>ntoaarch64-ar</code>).</p>
+<p>No source change is needed. The fix is the environment:</p>
+<pre>source ~/qnx800/qnxsdp-env.sh</pre>
+<p>If you see "failed to find tool qcc", this line was not run in the current shell.</p>
+
+<h2>Problem 3: it builds, links, and does nothing</h2>
+<p>This one produced no compile error at all. The program started on QNX and failed at run time:</p>
+<pre>Error: running pass codegen
+    0: codegen node #18 "fc0" EinSumMatMul
+    1: Condition failed: `suitable.len() &gt; 0` (0 vs 0)</pre>
+<p>tract found zero matrix-multiply kernels. It registers them with the <code>inventory</code> crate, which runs small constructor functions before <code>main</code> by placing them in the <code>.init_array</code> section. <code>inventory</code> only does that for systems on a fixed list, and the list has QNX under its old name:</p>
+<pre>target_os = "netbsd",
+target_os = "nto",
+target_os = "qnx",      // the one-line fix
+target_os = "openbsd",</pre>
+<p>On the renamed target, nothing matched, so no constructor was emitted and the registry stayed empty.</p>
+<h3>See it happen</h3>
+<p>Switch between the two versions. The only difference is one line in the list.</p>
+<div data-viz="bug"></div>
+<div class="note"><strong>The lesson.</strong> After the target rename, search your dependency tree for <code>target_os = "nto"</code>. Each hit is code that used to run on QNX and is now skipped without an error: <code>grep -rn 'target_os = "nto"' ~/.cargo/registry/src</code></div>
+
+<h2>Build the port</h2>
+<pre>git clone https://github.com/YCrydev/tract-qnx &amp;&amp; cd tract-qnx
+source ~/qnx800/qnxsdp-env.sh
+scripts/build-qnx.sh x86_64</pre>
+<p>The result is <code>target/x86_64-pc-qnx/release/tract-qnx-bench</code>, a QNX 8.0 executable of about 27 MB.</p>
+<h2>Check the port with tract's own tests</h2>
+<p>A program that links is not yet a program that works: the missing-kernel bug above compiled without a warning. The strongest check available is tract's own test suite, run on the target.</p>
+<pre>scripts/build-tests.sh     # clone tract v0.23.11, patch, cross-compile the tests
+scripts/run-tests.sh       # boot QNX with a RAM disk and run them</pre>
+<div class="table-scroll"><table>
+  <thead><tr><th>Crate</th><th class="num">Passed</th><th class="num">Failed</th><th class="num">Ignored</th></tr></thead>
+  <tbody>
+    <tr><td><code>tract-data</code></td><td class="num">213</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td><code>tract-linalg</code></td><td class="num">5,025</td><td class="num">0</td><td class="num">3</td></tr>
+    <tr><td><code>tract-core</code></td><td class="num">413</td><td class="num">0</td><td class="num">3</td></tr>
+    <tr><td><code>tract-hir</code></td><td class="num">70</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td><code>tract-nnef</code></td><td class="num">49</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td><code>tract-onnx-opl</code></td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr>
+    <tr><td><code>tract-onnx</code></td><td class="num">39</td><td class="num">0</td><td class="num">0</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>5,809</strong></td><td class="num"><strong>0</strong></td><td class="num"><strong>7</strong></td></tr>
+  </tbody>
+</table></div>
+<p>Expected last lines of the run:</p>
+<pre>== tract_onnx
+
+running 39 tests
+.......................................
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s</pre>
+<div class="note"><strong>Two QNX details the tests exposed.</strong> First, QNX's default <code>/tmp</code> is <code>/dev/shmem</code>, which stores flat files only: <code>mkdir</code> fails there with error 89. The test image therefore starts <code>devb-ram</code>, formats it with <code>mkqnx6fs</code> and mounts it with <code>-o sync=none</code> (a RAM disk has no flush, and the QNX6 filesystem refuses to mount without that option). Second, three crates used only by the tests still check for <code>target_os = "nto"</code>; the patches are in <code>patches/tests/</code>.</div>
+    <div class="pager"><a class="btn" href="01-setup.html">← Set up the toolchain</a><a class="btn primary" href="03-boot.html">Boot QNX in QEMU →</a></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=20"></script>
+</body>
+</html>

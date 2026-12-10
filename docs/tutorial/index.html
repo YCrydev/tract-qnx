@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=20">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+    <li><a href="index.html" aria-current="page">Overview</a></li>
+    <li><a href="01-setup.html">Set up the toolchain</a></li>
+    <li><a href="02-port.html">Build tract for QNX</a></li>
+    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li><a href="06-service.html">Serve it as /dev/tract</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Tutorial</p>
+<h1>Run a neural network on QNX 8.0, in pure Rust</h1>
+<p class="lede">Six steps from an empty Linux machine to an image classifier running on QNX 8.0, with its latency and jitter measured. No C++ runtime, no Python on the target.</p>
+
+<div data-viz="net3d" data-assets="../"></div>
+
+<div class="note"><strong>What is different here.</strong> This is not a general Rust setup guide. It covers the parts you only hit when you run machine learning on QNX: a kernel registry that silently comes up empty, a missing random-number service, getting a model file onto a target with no disk, and measuring the slow tail, not the average.</div>
+
+<h2>The whole journey</h2>
+<p>Press a stage to read what happens there.</p>
+<div data-viz="pipeline"></div>
+
+<h2>What you need</h2>
+<ul>
+  <li>A Linux x86-64 machine (Ubuntu 22.04 or 24.04). QNX SDP 8.0 does not run on macOS or on ARM hosts. On a Mac, use a cloud VM; this tutorial was written that way.</li>
+  <li>About 10 GB of free disk.</li>
+  <li>A free myQNX account with the QNX SDP 8.0 non-commercial licence.</li>
+</ul>
+
+<h2>The steps</h2>
+<div class="cards">
+  <a class="card" href="01-setup.html"><span class="n">Step 1</span><h3>Set up the toolchain</h3><p>QNX SDP 8.0 from the command line, a pinned Rust nightly, and a first QNX binary.</p></a>
+  <a class="card" href="02-port.html"><span class="n">Step 2</span><h3>Build tract for QNX</h3><p>Three problems in 122 crates, one of them silent, and how to find them.</p></a>
+  <a class="card" href="03-boot.html"><span class="n">Step 3</span><h3>Boot QNX in QEMU</h3><p>A minimal boot image that carries your program and prints to the serial port.</p></a>
+  <a class="card" href="04-classify.html"><span class="n">Step 4</span><h3>Classify a picture</h3><p>Load MobileNetV2 on QNX and check the answer matches the host.</p></a>
+  <a class="card" href="05-measure.html"><span class="n">Step 5</span><h3>Measure latency and jitter</h3><p>Real-time priority, locked memory, and reading 10,000 samples.</p></a>
+  <a class="card" href="06-service.html"><span class="n">Step 6</span><h3>Serve it as /dev/tract</h3><p>A resource manager other programs call, served at the caller's priority.</p></a>
+</div>
+<h2>Check your work at any point</h2>
+<p>One script runs every step of this tutorial and compares the result with what the pages show. It prints PASS or FAIL per step and takes under a minute once things are built.</p>
+<pre>scripts/check-tutorial.sh
+PASS  3 boot: QNX 8.0 boots in QEMU and runs the model
+      QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+PASS  4 classify: MobileNetV2 names the test photo on QNX
+         74.4%  [652] n03763968 military uniform
+...
+All steps passed.</pre>
+    <div class="pager"><span></span><a class="btn primary" href="01-setup.html">Set up the toolchain →</a></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=20"></script>
+</body>
+</html>

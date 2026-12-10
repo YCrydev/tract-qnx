@@ -1,0 +1,54 @@
+# Minimal QNX 8.0 AArch64 boot image for the QEMU "virt" machine: kernel,
+# serial console, and the benchmark. Needs startup-qemu-virt from the package
+# com.qnx.qnx800.target.qemuvirt (QNX Software Center).
+# scripts/run-qemu.sh fills in the two placeholders below and runs mkifs.
+[image=0x40080000]
+[virtual=aarch64le,raw] boot = {
+    startup-qemu-virt
+    PATH=/proc/boot
+    LD_LIBRARY_PATH=/proc/boot
+    [+keeplinked] LDQNX=/proc/boot/ldqnx-64.so.2 CONFIG_PATH=/proc/boot procnto-smp-instr
+}
+
+[+script] startup-script = {
+    procmgr_symlink /proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    devc-serpl011 -e -F 0x9000000,33 &
+    waitfor /dev/ser1
+    reopen /dev/ser1
+    # Rust's std needs /dev/urandom (HashMap seeds); it is provided by `random`.
+    random
+    waitfor /dev/random
+    uname -a
+@RUN@
+    display_msg "TRACT_QNX_DONE"
+}
+
+[uid=0 gid=0 perms=0555]
+ldqnx-64.so.2
+libc.so.6
+libm.so.3
+libgcc_s.so.1
+libsecpol.so.1
+devc-serpl011
+# random service and its crypto backend
+random
+libqcrypto.so.1.0
+libqh.so.1
+libregex.so.1
+libcrypto.so.3
+libslog2.so.1
+libsocket.so.4
+qcrypto-openssl-3.so
+[perms=0444] qcrypto.conf = {
+openssl-3 tags=*
+}
+[perms=0555]
+# uname, to show which OS this is
+toybox
+[type=link] uname=toybox
+[type=link] cat=toybox
+[type=link] ls=toybox
+[type=link] sleep=toybox
+libfsnotify.so.1
+libz.so.2
+tract-qnx-bench=@BENCH_BIN@

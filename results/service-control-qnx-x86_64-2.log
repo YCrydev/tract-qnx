@@ -1,0 +1,80 @@
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+overriding mask for controller 2, vector_base 0
+slog2_api: cannot connect to slogger2 server...errno=No such file or directory
+qcrypto: default tag: 'random'
+qcrypto: loading configuration file '/proc/boot/qcrypto.conf'
+qcrypto: 'openssl-3' plugin loaded
+QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract (64 floats in, 16 floats out), priority-inheriting channel
+crw-rw-rw-  1 0 0 0,   1 2026-12-09 15:45 /dev/tract
+cr--r--r--  1 0 0 0,   1 2026-12-09 15:45 /dev/tract-info
+--- client at default priority, CPUs busy
+client:  priority 10, 4 busy threads in the background
+answer from /dev/tract: 16 floats, first [0.018464241, 0.045234278, 0.0755256, -0.11619368]
+round trip over 2000 requests (us): p50 13000.05  p99 21021.94  p99.9 21093.00  max 22062.51
+requests: 2000 in 26.81 s (75 per second)
+deadline: 100 us, missed 2000 of 2000 (100.00%)
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   2000
+inference:  last 95.54 us, worst 416.57 us
+served at:  priority 10 (last request), 10..10 (all requests)
+            priority 10: 2000 requests
+--- client at SCHED_FIFO 50, CPUs busy
+client:  priority 50, 4 busy threads in the background
+answer from /dev/tract: 16 floats, first [0.018464241, 0.045234278, 0.0755256, -0.11619368]
+round trip over 2000 requests (us): p50 21.97  p99 119.30  p99.9 283.58  max 287.30
+requests: 2000 in 0.05 s (38523 per second)
+deadline: 100 us, missed 30 of 2000 (1.50%)
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   4000
+inference:  last 14.79 us, worst 416.57 us
+served at:  priority 50 (last request), 10..50 (all requests)
+            priority 10: 2000 requests
+            priority 50: 2000 requests
+--- CONTROL A: same server on a fixed-priority channel, client at SCHED_FIFO 50, CPUs busy
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract-fixed (64 floats in, 16 floats out), fixed-priority channel
+client:  priority 50, 4 busy threads in the background
+answer from /dev/tract-fixed: 16 floats, first [0.018464241, 0.045234278, 0.0755256, -0.11619368]
+round trip over 2000 requests (us): p50 21.32  p99 253.81  p99.9 7911.95  max 8815.82
+requests: 2000 in 0.14 s (13904 per second)
+deadline: 100 us, missed 55 of 2000 (2.75%)
+model:      synthetic-mlp-64x256x256x16
+channel:    fixed priority (control: no inheritance)
+requests:   2000
+inference:  last 14.33 us, worst 346.99 us
+served at:  priority 10 (last request), 10..10 (all requests)
+            priority 10: 2000 requests
+--- INVERSION: load at SCHED_FIFO 30, between the server (10) and the client (50). One request per millisecond.
+--- inheriting channel
+client:  priority 50, 2 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract: 16 floats, first [0.018464241, 0.045234278, 0.0755256, -0.11619368]
+round trip over 5000 requests (us): p50 81.75  p99 207.89  p99.9 244.12  max 336.74
+requests: 5000 in 5.00 s (1000 per second)
+deadline: 1000 us, missed 0 of 5000 (0.00%)
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   9000
+inference:  last 37.51 us, worst 416.57 us
+served at:  priority 50 (last request), 10..50 (all requests)
+            priority 10: 2000 requests
+            priority 50: 7000 requests
+--- fixed-priority channel
+client:  priority 50, 2 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract-fixed: 16 floats, first [0.018464241, 0.045234278, 0.0755256, -0.11619368]
+round trip over 5000 requests (us): p50 128.35  p99 7177.48  p99.9 8112.27  max 8218.25
+requests: 5000 in 5.01 s (999 per second)
+deadline: 1000 us, missed 501 of 5000 (10.02%)
+model:      synthetic-mlp-64x256x256x16
+channel:    fixed priority (control: no inheritance)
+requests:   7000
+inference:  last 35.62 us, worst 346.99 us
+served at:  priority 10 (last request), 10..10 (all requests)
+            priority 10: 7000 requests
+TRACT_QNX_DONE
+qemu-system-x86_64: terminating on signal 15 from pid 150395 ()

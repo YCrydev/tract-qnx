@@ -1,0 +1,14 @@
+[workspace]
+resolver = "2"
+members = ["bench"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+# QNX porting patches. Each entry is the upstream crate at the pinned version
+# plus the matching diff in patches/.
+[patch.crates-io]
+memmap2 = { path = "third_party/memmap2" }
+inventory = { path = "third_party/inventory" }

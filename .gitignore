@@ -1,0 +1,7 @@
+/target
+*.csv
+/qnx800
+qnx-setup-*.run
+/models
+/third_party/tests
+/submission

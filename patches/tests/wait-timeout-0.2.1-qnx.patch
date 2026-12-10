@@ -1,0 +1,32 @@
+diff -ruN a b/src/lib.rs
+--- a/src/lib.rs	2006-07-24 01:21:28.000000000 +0000
++++ b/src/lib.rs	2026-12-08 20:19:53.061174345 +0000
+@@ -28,7 +28,7 @@
+ //! };
+ //! ```
+ 
+-#![deny(missing_docs, warnings)]
++#![deny(missing_docs)]
+ #![doc(html_root_url = "https://docs.rs/wait-timeout/0.1")]
+ 
+ #[cfg(unix)]
+diff -ruN a b/src/unix.rs
+--- a/src/unix.rs	2006-07-24 01:21:28.000000000 +0000
++++ b/src/unix.rs	2026-12-08 20:15:04.164524460 +0000
+@@ -66,7 +66,15 @@
+             // Register our sigchld handler
+             let mut new: libc::sigaction = mem::zeroed();
+             new.sa_sigaction = sigchld_handler as usize;
+-            new.sa_flags = libc::SA_NOCLDSTOP | libc::SA_RESTART | libc::SA_SIGINFO;
++            // QNX has no SA_RESTART: interrupted calls are not restarted there.
++            #[cfg(not(any(target_os = "qnx", target_os = "nto")))]
++            {
++                new.sa_flags = libc::SA_NOCLDSTOP | libc::SA_RESTART | libc::SA_SIGINFO;
++            }
++            #[cfg(any(target_os = "qnx", target_os = "nto"))]
++            {
++                new.sa_flags = libc::SA_NOCLDSTOP | libc::SA_SIGINFO;
++            }
+ 
+             STATE = Box::into_raw(state);
+ 

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tract-qnx: Rust ML inference on QNX 8.0</title>
+<meta name="description" content="A port of the pure-Rust ONNX inference engine tract to QNX 8.0, with a latency and jitter benchmark and a step-by-step Rust on QNX tutorial.">
+<link rel="stylesheet" href="style.css?v=20">
+</head>
+<body class="home">
+<div class="progress" aria-hidden="true"></div>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="index.html">tract<span>-qnx</span></a>
+    <nav>
+      <a href="index.html" aria-current="page">The port</a>
+      <a href="tutorial/index.html">Tutorial</a>
+      <a href="benchmarks.html">Benchmarks</a>
+      <a href="https://github.com/sonos/tract">Upstream tract</a>
+    </nav>
+  </div>
+  <nav class="secnav" aria-label="On this page">
+    <a href="#proof">Tests</a>
+    <a href="#bug">The bug</a>
+    <a href="#model">Real model</a>
+    <a href="#deadline">Deadlines</a>
+    <a href="#service">/dev/tract</a>
+    <a href="#pole">Pole demo</a>
+    <a href="#how">How it works</a>
+    <a href="#status">Status</a>
+    <a href="#start">Quick start</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <p class="eyebrow">QNX 8.0 · x86-64 and AArch64 · Rust</p>
+    <h1>Neural network inference on QNX 8.0, in <em>pure Rust</em>.</h1>
+    <p class="lede">tract-qnx ports <a href="https://github.com/sonos/tract">tract</a>, Sonos's ONNX inference engine, to the QNX 8.0 real-time OS. No C++ runtime, no Python, two small patches, and tract's own test suite passing on the target.</p>
+    <div class="cta">
+      <a class="btn primary" href="tutorial/index.html">Follow the tutorial</a>
+      <a class="btn" href="benchmarks.html">See the numbers</a>
+    </div>
+    <div class="stats">
+      <a class="stat" href="#proof"><b data-count="5809">5,809</b><span>of tract's own tests pass on QNX. 0 fail.</span></a>
+      <a class="stat" href="#bug"><b><span data-count="2">2</span> <small>of 122</small></b><span>crates needed a patch. One hid a run-time bug.</span></a>
+      <a class="stat" href="#status"><b data-count="2">2</b><span>architectures run in QEMU: x86-64 and AArch64.</span></a>
+      <a class="stat" href="#service"><b><span data-count="0">0</span> <small>of 5,000</small></b><span>requests to <code>/dev/tract</code> missed 1 ms under load. 501 did with priority inheritance off.</span></a>
+    </div>
+  </section>
+
+  <section class="sec reveal">
+    <div class="why">
+      <div><h3>AI on machines that cannot be late</h3><p>Cars, robots and medical devices run QNX because it answers on time, every time. They increasingly need neural networks too.</p></div>
+      <div><h3>No heavy runtime</h3><p>Most inference engines need a large C++ stack that is hard to certify. tract is pure Rust: memory-safe, and it builds into one program.</p></div>
+      <div><h3>A path others can follow</h3><p>The Rust targets for QNX were renamed recently and guides broke. The patches and tutorial here show how to port any Rust project.</p></div>
+    </div>
+  </section>
+
+  <section class="sec reveal" id="proof">
+    <p class="kicker">Proof</p>
+    <h2>tract's own tests, run on QNX</h2>
+    <p>A port that only runs a demo proves little. This one runs the unit tests that tract's authors wrote, on QNX 8.0 itself: 5,816 tests across seven crates.</p>
+    <div data-viz="tests"></div>
+    <p>One script rebuilds and reruns them from a clean checkout: <code>scripts/build-tests.sh</code> then <code>scripts/run-tests.sh</code>. <a href="benchmarks.html">Full log and details</a>.</p>
+  </section>
+
+  <section class="sec reveal" id="bug">
+    <p class="kicker">What had to change</p>
+    <h2>The bug that compiled cleanly and failed at run time</h2>
+    <p>tract's maths kernels register themselves before <code>main</code> through the <code>inventory</code> crate. It knows QNX only by its old name, <code>target_os = "nto"</code>. On the renamed <code>qnx</code> target nothing is registered, the build succeeds, and tract fails the first time it needs a kernel. Switch between the two versions:</p>
+    <div data-viz="bug"></div>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Crate</th><th>Problem on QNX</th><th>Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>inventory 0.3.25</code></td><td>Registers nothing on the <code>qnx</code> target, so tract has no kernels at run time.</td><td>Add <code>target_os = "qnx"</code> to its list. One-line patch in <code>patches/</code>.</td></tr>
+        <tr><td><code>memmap2 0.9.12</code></td><td>Calls <code>madvise()</code> with <code>MADV_*</code> flags, which QNX's libc does not provide.</td><td>Use <code>posix_madvise()</code> on QNX. The same fix is open upstream as <a href="https://github.com/RazrFalcon/memmap2-rs/pull/182">memmap2-rs #182</a>.</td></tr>
+        <tr><td><code>tract-linalg</code></td><td>Its build script assembles SIMD kernels, so it needs a QNX C compiler and archiver.</td><td>No source change. Load the SDP environment so <code>qcc</code> and <code>nto&lt;arch&gt;-ar</code> are on the path.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="sec reveal" id="model">
+    <p class="kicker">Real model</p>
+    <h2>MobileNetV2 gives the same answer as on Linux</h2>
+    <p>The same ONNX file and the same photo, classified on QNX 8.0 and on the Linux host. Both say military uniform at 74.4%, on x86-64 and on AArch64. Drag the network to turn it.</p>
+    <div class="hero-3d" data-viz="net3d" data-assets=""></div>
+  </section>
+
+  <section class="sec reveal" id="deadline">
+    <p class="kicker">Real time</p>
+    <h2>It keeps its deadline when the machine is busy</h2>
+    <p>With both CPUs of the QNX guest at 100%, the same network runs with default scheduling and then at real-time priority. Each dot is one real run; drag the deadline.</p>
+    <div data-viz="samples" data-set="load"></div>
+    <p>Over 200,000 runs: 827 missed a 100 µs deadline with default scheduling, 28 at real-time priority, and the worst run fell from 7.4 ms to 0.35 ms. <a href="benchmarks.html">Full numbers</a>.</p>
+  </section>
+
+  <section class="sec reveal" id="service">
+    <p class="kicker">QNX-native</p>
+    <h2><code>/dev/tract</code>: inference as a QNX service</h2>
+    <p>A resource manager serves the model to other programs, and QNX runs each request at the caller's priority. Switch the client below; both delays were measured on QNX 8.0 with the CPUs busy.</p>
+    <div data-viz="robot"></div>
+    <h3>Two more machines</h3>
+    <p>The same two delays on a sorting line and on a motor that has to be stopped. Pick a machine, then switch the client.</p>
+    <div data-viz="machines"></div>
+    <h3>The control: same server, no inheritance</h3>
+    <p>To show the result comes from priority inheritance and not just from a fast client, the same server also ran on a fixed-priority channel, with a load placed between the server's priority and the client's. Three runs of 5,000 requests, one per millisecond:</p>
+    <div class="table-scroll"><table>
+      <thead><tr><th>Channel</th><th>Server ran at</th><th>Requests over 1 ms</th><th>Worst</th></tr></thead>
+      <tbody>
+        <tr><td>Inherits the client's priority</td><td class="num">priority 50</td><td class="ok">0 of 5,000 in every run</td><td class="num">0.38 ms</td></tr>
+        <tr><td>Fixed priority (control)</td><td class="num">priority 10</td><td class="num">501 of 5,000 in every run</td><td class="num">8.2 ms</td></tr>
+      </tbody>
+    </table></div>
+    <p><a href="tutorial/06-service.html">How the service is built, and the full control</a></p>
+  </section>
+
+  <section class="sec reveal" id="pole">
+    <p class="kicker">Closed loop</p>
+    <h2>Late answers have consequences: a pole that falls</h2>
+    <p>A cart balances a 3 cm pole on QNX. Every motor command is an answer from a small policy network behind <code>/dev/tract</code>. Both controllers below use the same network, the same server and the same busy CPUs. The only difference is the priority the controller runs at, which QNX passes on to the server.</p>
+    <div data-viz="balance"></div>
+    <p>Three runs out of three ended the same way: the default-priority controller lost the pole within 0.3 to 1.7 seconds, and the real-time one held it for the full 10 seconds with at most 1.1° of tilt. The pole and cart are a physics model stepped in real time on QNX; the inference, the service and the timing are real.</p>
+  </section>
+
+  <section class="sec reveal" id="how">
+    <p class="kicker">How it works</p>
+    <h2>From Rust code to inference on QNX</h2>
+    <p>Press a stage to see what happens there.</p>
+    <div data-viz="pipeline" data-base="tutorial/"></div>
+    <h3>Watch it boot</h3>
+    <p>The serial output of a real run: QNX 8.0 starts in QEMU and runs the benchmark.</p>
+    <div data-viz="boot"></div>
+  </section>
+
+  <section class="sec reveal" id="status">
+    <p class="kicker">Status</p>
+    <h2>What passes, on which architecture</h2>
+    <div class="archtabs" role="group" aria-label="Architecture">
+      <button type="button" class="vz-btn" data-arch="x86" aria-pressed="true">x86_64-pc-qnx</button>
+      <button type="button" class="vz-btn" data-arch="arm" aria-pressed="false">aarch64-unknown-qnx</button>
+    </div>
+    <ul class="checks" id="checks">
+      <li data-x86="Passes" data-arm="Passes"><i>✓</i><span>Type-check all 122 crates</span><em></em></li>
+      <li data-x86="Passes" data-arm="Passes"><i>✓</i><span>Build and link with <code>qcc</code> (SDP 8.0)</span><em></em></li>
+      <li data-x86="Passes, KVM guest" data-arm="Passes, emulated CPU"><i>✓</i><span>Run in QEMU (benchmark completes)</span><em></em></li>
+      <li data-x86="Passes" data-arm="Passes"><i>✓</i><span><code>/dev/tract</code> serves a client process, and the pole demo balances</span><em></em></li>
+      <li data-x86="74.4% military uniform" data-arm="74.4% military uniform"><i>✓</i><span>MobileNetV2 gives the same answer as the Linux host</span><em></em></li>
+      <li data-x86="5,809 pass, 0 fail, 7 ignored upstream" data-arm="Not yet run" data-arm-wait><i>✓</i><span>tract's own 5,816 unit tests, run on QNX</span><em></em></li>
+    </ul>
+    <p class="honest"><strong>About the numbers.</strong> Every timing on this site was measured in a QEMU guest on a cloud VM, not on real hardware. The x86-64 guest uses KVM; the AArch64 guest is fully emulated, so its timings are slow and only show that the port works.</p>
+  </section>
+
+  <section class="sec reveal" id="start">
+    <p class="kicker">Try it</p>
+    <h2>Quick start</h2>
+    <p>On a Linux x86-64 host with QNX SDP 8.0 installed:</p>
+<pre>source ~/qnx800/qnxsdp-env.sh
+git clone https://github.com/YCrydev/tract-qnx &amp;&amp; cd tract-qnx
+scripts/build-qnx.sh x86_64
+scripts/run-qemu.sh          # boots QNX 8.0 in QEMU and runs the benchmark
+scripts/run-mobilenet.sh     # classifies a photo with MobileNetV2 on QNX
+scripts/check-tutorial.sh    # checks every tutorial step, PASS or FAIL</pre>
+    <div class="cards">
+      <div class="card"><h3>Benchmark</h3><p><code>bench/</code>: runs a model thousands of times and reports min, p50, p99, p99.9, max and standard deviation. Supports FIFO scheduling and locked memory.</p></div>
+      <div class="card"><h3>Porting layer</h3><p><code>patches/</code> and <code>third_party/</code>: the two patches, kept as diffs against the upstream releases.</p></div>
+      <div class="card"><h3>Build scripts</h3><p><code>scripts/build-qnx.sh</code> builds it, <code>scripts/run-qemu.sh</code> boots QNX in QEMU and runs it, <code>scripts/check-nosdk.sh</code> type-checks without the SDK.</p></div>
+    </div>
+    <p>New to Rust on QNX? The <a href="tutorial/index.html">tutorial</a> starts from an empty machine.</p>
+  </section>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="data/samples.js"></script>
+<script src="data/load.js"></script>
+<script src="data/balance.js"></script>
+<script src="viz.js?v=20"></script>
+<script src="site.js?v=20"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set up the toolchain · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=20">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li><a href="01-setup.html" aria-current="page">Set up the toolchain</a></li>
+    <li><a href="02-port.html">Build tract for QNX</a></li>
+    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li><a href="06-service.html">Serve it as /dev/tract</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Step 1</p>
+<h1>Set up the toolchain</h1>
+<p class="lede">Three things: the QNX SDK, a Rust nightly that knows the QNX 8.0 targets, and a first program to prove the two work together. If you already build Rust for QNX, skip to step 2.</p>
+<h2>A. Install QNX SDP 8.0</h2>
+<p>Install the QNX Software Development Platform (SDP) 8.0. It provides <code>qcc</code>, the compiler driver Rust uses as its linker, plus the QNX libraries and headers.</p>
+
+<h3>Get the licence</h3>
+<ol>
+  <li>Create a myQNX account at <a href="https://www.qnx.com/">qnx.com</a>.</li>
+  <li>Request the free "QNX SDP 8.0 Non-Commercial" licence and accept its agreement.</li>
+  <li>In the licence manager, deploy the licence to your own account.</li>
+  <li>Download "QNX Software Center" for Linux hosts.</li>
+</ol>
+
+<h3>Install the base packages</h3>
+<pre>sudo apt-get update
+sudo apt-get install -y build-essential git curl unzip qemu-system-x86 qemu-utils</pre>
+
+<h3>Install QNX Software Center</h3>
+<pre>chmod +x qnx-setup-*-linux.run
+./qnx-setup-*-linux.run</pre>
+<p>Accept the defaults. It installs to <code>~/qnx/qnxsoftwarecenter</code>.</p>
+
+<h3>Install SDP 8.0 without a desktop</h3>
+<p>The Software Center has a command-line tool, which is what you want on a server. Every command needs your myQNX login.</p>
+<pre>CLT=~/qnx/qnxsoftwarecenter/qnxsoftwarecenter_clt
+read -r -p "myQNX email: " QUSER
+read -r -s -p "myQNX password: " QPASS; echo
+q() { "$CLT" -myqnx.user "$QUSER" -myqnx.password "$QPASS" "$@"; }
+
+q -syncLicenseKeys -activateAll        # fetch and activate the licence
+q -mirrorBaseline qnx800               # fetch the SDP 8.0 package list
+q -installBaseline com.qnx.qnx800 -destination ~/qnx800
+unset QPASS</pre>
+<div class="note"><strong>Two things that trip people up.</strong> Without <code>-activateAll</code> the licence shows as "Disabled". Without <code>-mirrorBaseline</code> the install fails with "Cannot find anything in local repository".</div>
+
+<h3>Check it</h3>
+<pre>source ~/qnx800/qnxsdp-env.sh
+which qcc ntox86_64-ar
+echo $QNX_HOST $QNX_TARGET</pre>
+<p>The install is about 3.6 GB. You need to run <code>source ~/qnx800/qnxsdp-env.sh</code> in every new shell before building.</p>
+<h2>B. Install Rust for QNX</h2>
+<p>QNX 8.0 is a Tier 3 Rust target. There is no prebuilt standard library, so you build it yourself as part of each compile. That needs a nightly toolchain.</p>
+
+<h3>Install rustup and a pinned nightly</h3>
+<pre>curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+source ~/.cargo/env
+rustup toolchain install nightly-2026-12-01 --component rust-src</pre>
+<p>Pin the date. Tier 3 targets can break between nightlies, and a pinned date makes your build repeatable. In a project, put this in <code>rust-toolchain.toml</code>:</p>
+<pre>[toolchain]
+channel = "nightly-2026-12-01"
+components = ["rust-src"]</pre>
+
+<h3>The target names changed</h3>
+<div class="table-scroll"><table>
+  <thead><tr><th></th><th>Older nightlies</th><th>Current nightlies</th></tr></thead>
+  <tbody>
+    <tr><td>x86-64 target</td><td><code>x86_64-pc-nto-qnx800</code></td><td><code>x86_64-pc-qnx</code></td></tr>
+    <tr><td>AArch64 target</td><td><code>aarch64-unknown-nto-qnx800</code></td><td><code>aarch64-unknown-qnx</code></td></tr>
+    <tr><td><code>target_os</code> in <code>cfg</code></td><td><code>"nto"</code></td><td><code>"qnx"</code></td></tr>
+  </tbody>
+</table></div>
+<p>If you see "could not find specification for target", you are using a name from the wrong column. Check what your toolchain knows:</p>
+<pre>rustc +nightly-2026-12-01 --print target-list | grep qnx</pre>
+<div class="note"><strong>Writing portable code.</strong> When you add a QNX-specific branch to a crate, cover both names so it works on old and new toolchains: <code>#[cfg(any(target_os = "qnx", target_os = "nto"))]</code>.</div>
+<h2>C. Build a first QNX binary</h2>
+<p>Cross-compile a small program and confirm the output is a QNX executable.</p>
+
+<pre>cargo new hello-qnx &amp;&amp; cd hello-qnx
+cat &gt; rust-toolchain.toml &lt;&lt;'EOF'
+[toolchain]
+channel = "nightly-2026-12-01"
+components = ["rust-src"]
+EOF</pre>
+
+<h3>Build</h3>
+<pre>source ~/qnx800/qnxsdp-env.sh
+cargo build --release \
+  -Zbuild-std=std,panic_abort \
+  --target x86_64-pc-qnx</pre>
+<p>What the flags do:</p>
+<ul>
+  <li><code>-Zbuild-std=std,panic_abort</code> compiles Rust's standard library for QNX from source, because none is shipped.</li>
+  <li><code>--target x86_64-pc-qnx</code> selects QNX 8.0 on x86-64. Rust calls <code>qcc</code> to link, which is why the SDP environment must be loaded first.</li>
+</ul>
+
+<h3>Check the result</h3>
+<pre>file target/x86_64-pc-qnx/release/hello-qnx</pre>
+<p>Look for the QNX loader in the output:</p>
+<pre>ELF 64-bit LSB pie executable, x86-64, ... interpreter /usr/lib/ldqnx-64.so.2</pre>
+<p>That interpreter path is how you know it is a QNX binary and not a Linux one.</p>
+
+<div class="note"><strong>No SDK on this machine?</strong> You can still type-check for QNX with <code>cargo check</code> and the same flags. Pure-Rust crates need nothing else. Crates that compile C or assembly need a stand-in compiler; see <code>scripts/check-nosdk.sh</code> in the repository.</div>
+    <div class="pager"><a class="btn" href="index.html">← Overview</a><a class="btn primary" href="02-port.html">Build tract for QNX →</a></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=20"></script>
+</body>
+</html>

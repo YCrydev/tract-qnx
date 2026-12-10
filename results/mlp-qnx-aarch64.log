@@ -1,0 +1,23 @@
+slog2_api: cannot connect to slogger2 server...errno=No such file or directory
+qcrypto: default tag: 'random'
+qcrypto: loading configuration file '/proc/boot/qcrypto.conf'
+qcrypto: 'openssl-3' plugin loaded
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT QEMU_virt aarch64le
+tract-qnx: QNX 8.0 is up, starting benchmark
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   synthetic-mlp-64x256x256x16 (13 nodes after optimisation), input [1, 64]
+iters:   10000 (after 1000 warmup)
+latency (us):
+  min       1406.69
+  p50       1446.10
+  p99       1798.18
+  p99.9     2490.56
+  max       2577.89
+  mean      1464.80
+jitter (us):
+  stddev      78.25
+  max-min   1171.20
+TRACT_QNX_DONE
+qemu-system-aarch64: terminating on signal 15 from pid 81192 ()

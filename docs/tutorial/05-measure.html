@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measure latency and jitter · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=20">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li><a href="01-setup.html">Set up the toolchain</a></li>
+    <li><a href="02-port.html">Build tract for QNX</a></li>
+    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li><a href="05-measure.html" aria-current="page">Measure latency and jitter</a></li>
+    <li><a href="06-service.html">Serve it as /dev/tract</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Step 5</p>
+<h1>Measure latency and jitter</h1>
+<p class="lede">A control loop does not care how fast inference is on average. It cares how late the slowest run can be. This step measures that.</p>
+
+<h2>Run it</h2>
+<pre>scripts/run-qemu.sh --iters 10000 --warmup 1000 --mlock --fifo 50</pre>
+<pre>mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx x86_64
+model:   synthetic-mlp-64x256x256x16 (13 nodes after optimisation), input [1, 64]
+iters:   10000 (after 1000 warmup)
+latency (us):
+  min         12.74
+  p50         13.14
+  p99         46.45
+  p99.9       72.15
+  max        263.12</pre>
+<p>The default model is a small network of the size used for control policies: 64 inputs, two hidden layers of 256, 16 outputs.</p>
+
+<h2>Every run, not a summary</h2>
+<p>Each dot is one of 10,000 real runs. Most land in a tight column; the stragglers to the right are the jitter. Drag the deadline to count how many runs would have been late.</p>
+<div data-viz="samples"></div>
+
+<h2>Keeping a deadline while the machine is busy</h2>
+<p>This is the reason to run inference on a real-time OS. Four busy threads keep both CPUs of the QNX guest at 100%. The network then runs twice: once with default scheduling, once at real-time priority (<code>SCHED_FIFO</code> 50). The deadline is 100 microseconds.</p>
+<div data-viz="samples" data-set="load"></div>
+<div class="table-scroll"><table>
+  <thead><tr><th>QNX 8.0 guest, CPUs busy</th><th>p50</th><th>p99.9</th><th>worst run</th><th>missed 100 µs deadline</th></tr></thead>
+  <tbody>
+    <tr><td>Default scheduling</td><td class="num">13.75 µs</td><td class="num">7,174 µs</td><td class="num">7,369 µs</td><td class="num">827 of 200,000</td></tr>
+    <tr><td><code>SCHED_FIFO</code> priority 50</td><td class="num">13.44 µs</td><td class="num">66 µs</td><td class="num">346 µs</td><td class="num">28 of 200,000</td></tr>
+  </tbody>
+</table></div>
+<p>Median of three runs of 200,000 inferences each; the chart shows a separate run of 10,000. With default scheduling the inference thread shares the CPUs with the busy threads, and about one run in 240 waits several milliseconds for its turn. At real-time priority QNX runs it first: the slow tail shrinks about 100 times and the worst run about 20 times. The typical run does not change at all.</p>
+<p>The few remaining misses with <code>SCHED_FIFO</code> match the idle measurements, so they are most likely the hypervisor pausing the guest, which no guest OS can prevent.</p>
+<pre>scripts/run-qemu.sh --iters 200000 --warmup 1000 --mlock --deadline 100 --hog 4            # default
+scripts/run-qemu.sh --iters 200000 --warmup 1000 --mlock --deadline 100 --hog 4 --fifo 50  # real-time</pre>
+
+<h2>What the flags do</h2>
+<div class="table-scroll"><table>
+  <thead><tr><th>Flag</th><th>What it does</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><code>--warmup 1000</code></td><td>Runs the model 1,000 times before timing.</td><td>The first runs pay for cold caches and lazy setup.</td></tr>
+    <tr><td><code>--mlock</code></td><td>Calls <code>mlockall(MCL_CURRENT | MCL_FUTURE)</code>.</td><td>Keeps every page in memory so a page fault cannot land inside a timed run.</td></tr>
+    <tr><td><code>--fifo 50</code></td><td>Switches the thread to <code>SCHED_FIFO</code> at priority 50.</td><td>Nothing of lower priority can preempt it. This is how a real-time task would run.</td></tr>
+    <tr><td><code>--hog 4</code></td><td>Starts 4 busy threads at the default priority.</td><td>Simulates the rest of a busy system competing for the CPUs.</td></tr>
+    <tr><td><code>--deadline 100</code></td><td>Counts runs slower than 100 µs.</td><td>Turns the distribution into the one number a control loop cares about.</td></tr>
+    <tr><td><code>--csv -</code></td><td>Prints every sample.</td><td>The target has no disk, so samples come out over the serial port.</td></tr>
+  </tbody>
+</table></div>
+<p>Both calls are plain POSIX through the <code>libc</code> crate, and work unchanged on QNX:</p>
+<pre>libc::mlockall(libc::MCL_CURRENT | libc::MCL_FUTURE);
+
+let mut p: libc::sched_param = std::mem::zeroed();
+p.sched_priority = 50;
+libc::pthread_setschedparam(libc::pthread_self(), libc::SCHED_FIFO, &amp;p);</pre>
+
+<h2>Reading the numbers</h2>
+<ul>
+  <li><strong>p50</strong> is the typical run. Half are faster.</li>
+  <li><strong>p99</strong> and <strong>p99.9</strong> are the slow tail: 1 run in 100, 1 in 1,000.</li>
+  <li><strong>max</strong> is the worst run seen. For a hard deadline this is the number that matters, and it only gets worse the longer you measure.</li>
+</ul>
+<div class="note"><strong>What a virtual machine does to this.</strong> In QEMU on a cloud VM, the hypervisor can pause the whole guest. Those pauses show up as the far-right dots, and QNX cannot prevent them. To learn QNX's own worst case you need real hardware. What this setup does prove is that the port is correct and that the typical run is steady.</div>
+
+<p>The full tables, including three repeated runs, are on the <a href="../benchmarks.html">benchmarks page</a>.</p>
+    <div class="pager"><a class="btn" href="04-classify.html">← Classify a picture</a><a class="btn primary" href="06-service.html">Serve it as /dev/tract →</a></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=20"></script>
+</body>
+</html>

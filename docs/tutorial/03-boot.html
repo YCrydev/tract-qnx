@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boot QNX in QEMU · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=20">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li><a href="01-setup.html">Set up the toolchain</a></li>
+    <li><a href="02-port.html">Build tract for QNX</a></li>
+    <li><a href="03-boot.html" aria-current="page">Boot QNX in QEMU</a></li>
+    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li><a href="06-service.html">Serve it as /dev/tract</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Step 3</p>
+<h1>Boot QNX in QEMU</h1>
+<p class="lede">Boot QNX 8.0 in a virtual machine on the build host and run the program inside it. No network, no disk: the program rides inside the boot image and prints to the serial port.</p>
+
+<h2>One command</h2>
+<pre>source ~/qnx800/qnxsdp-env.sh
+scripts/build-qnx.sh x86_64
+scripts/run-qemu.sh --iters 10000 --warmup 1000 --mlock --fifo 50</pre>
+<p>About ten seconds later you get the QNX boot messages and the benchmark output:</p>
+<pre>QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+tract-qnx: QNX 8.0 is up, starting benchmark
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx x86_64
+model:   synthetic-mlp-64x256x256x16 (13 nodes after optimisation), input [1, 64]
+iters:   10000 (after 1000 warmup)
+latency (us):
+  min         12.74
+  p50         13.14
+  ...</pre>
+
+<h2>Watch the boot</h2>
+<p>These are the real lines QNX prints, replayed. The left side shows which layer is speaking.</p>
+<div data-viz="boot"></div>
+
+<h2>How it works</h2>
+<p>QNX boots from an image file system (IFS): one file holding the kernel, a startup script, and any files you add. <code>mkifs</code> builds it from a text description, <code>qemu/bench.build.in</code>.</p>
+<h3>The boot section</h3>
+<pre>[image=20m]
+[virtual=x86_64,multiboot] boot = {
+    startup-x86 -D8250..115200 -zz
+    PATH=/proc/boot
+    LD_LIBRARY_PATH=/proc/boot
+    [+keeplinked] LDQNX=/proc/boot/ldqnx-64.so.2 CONFIG_PATH=/proc/boot procnto-smp-instr
+}</pre>
+<p><code>multiboot</code> lets QEMU load the image directly with <code>-kernel</code>. Everything in the image appears under <code>/proc/boot</code>.</p>
+<h3>The startup script</h3>
+<pre>[+script] startup-script = {
+    procmgr_symlink /proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+    devc-ser8250 -e -b115200 &amp;
+    waitfor /dev/ser1
+    reopen /dev/ser1
+    random
+    waitfor /dev/random
+    tract-qnx-bench --iters 10000 --warmup 1000 --mlock --fifo 50
+}</pre>
+<ul>
+  <li>The symlink puts the program loader where every QNX executable expects it.</li>
+  <li><code>devc-ser8250</code> is the serial driver; <code>reopen</code> sends output to it.</li>
+  <li><code>random</code> provides <code>/dev/random</code>. See the note below.</li>
+</ul>
+<h3>The files</h3>
+<p>List the program and every shared library it needs. Find them with <code>ntox86_64-readelf -d &lt;file&gt; | grep NEEDED</code>, and repeat for each library and service you add.</p>
+<pre>ldqnx-64.so.2
+libc.so.6
+libm.so.3
+libgcc_s.so.1
+tract-qnx-bench=/path/to/target/x86_64-pc-qnx/release/tract-qnx-bench</pre>
+
+<div class="note"><strong>Rust programs need <code>/dev/random</code>.</strong> Without the <code>random</code> service, the first <code>HashMap</code> panics with "failed to generate random data". A minimal QNX image does not start it for you. <code>random</code> in turn needs its crypto libraries and a <code>qcrypto.conf</code>; the full list is in <code>qemu/bench.build.in</code>.</div>
+
+<h2>Start QEMU by hand</h2>
+<pre>mkifs target/qemu/bench.build target/qemu/ifs.bin
+qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 1G \
+  -kernel target/qemu/ifs.bin -display none -monitor none -serial stdio</pre>
+<p>Drop <code>-enable-kvm -cpu host</code> if the host has no KVM. It still works, only slower.</p>
+    <div class="pager"><a class="btn" href="02-port.html">← Build tract for QNX</a><a class="btn primary" href="04-classify.html">Classify a picture →</a></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=20"></script>
+</body>
+</html>
