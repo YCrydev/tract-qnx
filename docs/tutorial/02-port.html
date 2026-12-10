@@ -79,7 +79,7 @@ memmap2 = { path = "third_party/memmap2" }</pre>
 target_os = "nto",
 target_os = "qnx",      // the one-line fix
 target_os = "openbsd",</pre>
-<p>On the renamed target, nothing matched, so no constructor was emitted and the registry stayed empty.</p>
+<p>On the renamed target, nothing matched, so no constructor was emitted and the registry stayed empty. The fix is sent upstream as <a href="https://github.com/dtolnay/inventory/pull/94">inventory #94</a>.</p>
 <h3>See it happen</h3>
 <p>Switch between the two versions. The only difference is one line in the list.</p>
 <div data-viz="bug"></div>

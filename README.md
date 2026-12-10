@@ -17,14 +17,14 @@ crates.io.
 | Benchmark runs on QNX 8.0 in QEMU (`scripts/run-qemu.sh`) | yes | yes (`ARCH=aarch64`, emulated CPU) |
 | MobileNetV2 output matches the Linux host | yes | yes, served by `/dev/tract` (74.4% military uniform) |
 | `/dev/tract` service and pole-balancing demo | yes | yes (`ARCH=aarch64 scripts/run-balance.sh`) |
-| tract's own unit tests on QNX (`scripts/run-tests.sh`) | 5,809 pass, 0 fail, 7 ignored upstream | not yet run |
+| tract's own unit tests on QNX (`scripts/run-tests.sh`) | 5,809 pass, 0 fail, 7 ignored upstream | 5,355 pass, 0 fail, 6 ignored upstream (`ARCH=aarch64`, emulated CPU; the ARM build has fewer processor-specific kernel tests) |
 
 ## What needed porting
 
 | Crate | Problem on QNX 8.0 | Fix |
 |---|---|---|
 | `memmap2 0.9.12` | calls `madvise()` and `MADV_*`, which QNX does not have | use `posix_madvise()` / `POSIX_MADV_*` ([patch](patches/memmap2-0.9.12-qnx.patch)); the same fix is open upstream as [RazrFalcon/memmap2-rs#182](https://github.com/RazrFalcon/memmap2-rs/pull/182) |
-| `inventory 0.3.25` | registers tract's kernels before `main`, but only for `target_os = "nto"`; on the renamed `qnx` target nothing is registered and tract fails at run time with no matmul kernel | add `target_os = "qnx"` ([patch](patches/inventory-0.3.25-qnx.patch)) |
+| `inventory 0.3.25` | registers tract's kernels before `main`, but only for `target_os = "nto"`; on the renamed `qnx` target nothing is registered and tract fails at run time with no matmul kernel | add `target_os = "qnx"` ([patch](patches/inventory-0.3.25-qnx.patch)); sent upstream as [dtolnay/inventory#94](https://github.com/dtolnay/inventory/pull/94) |
 | `tract-linalg 0.23.11` | build script assembles SIMD kernels with the C compiler | works unchanged once `qcc` and `nto<arch>-ar` are on `PATH` |
 
 The patched crates live in `third_party/` and are wired in through

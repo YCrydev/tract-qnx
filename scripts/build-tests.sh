@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build tract's own unit tests for QNX 8.0 (x86-64), ready for scripts/run-tests.sh.
+# Build tract's own unit tests for QNX 8.0, ready for scripts/run-tests.sh.
+# ARCH=aarch64 builds them for the ARM target (default x86_64).
 # The tests pull in three crates the benchmark does not need (getrandom 0.3,
 # rustix, wait-timeout); each gets a small QNX patch from patches/tests/.
 # usage: source ~/qnx800/qnxsdp-env.sh && scripts/build-tests.sh [tract checkout dir]
@@ -33,6 +34,7 @@ fi
 # Newer releases of these two already know about target_os = "qnx".
 if grep -A1 'name = "getrandom"' Cargo.lock | grep -q '"0.4.3"'; then cargo update -p getrandom@0.4.3; fi
 cargo update -p filetime
-cargo test --no-run --release -Zbuild-std --target x86_64-pc-qnx --lib \
+case "${ARCH:-x86_64}" in x86_64) triple=x86_64-pc-qnx ;; aarch64) triple=aarch64-unknown-qnx ;; *) echo "unknown ARCH" >&2; exit 2 ;; esac
+cargo test --no-run --release -Zbuild-std --target $triple --lib \
   -p tract-data -p tract-linalg -p tract-core -p tract-hir -p tract-nnef -p tract-onnx-opl -p tract-onnx
 echo "built. Now run: scripts/run-tests.sh $src"

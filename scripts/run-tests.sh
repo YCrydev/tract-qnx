@@ -7,10 +7,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 src="${1:-$HOME/tract-src}"
+# ARCH=aarch64 runs the ARM build (fully emulated, so allow hours: set QEMU_TIMEOUT).
+case "${ARCH:-x86_64}" in x86_64) triple=x86_64-pc-qnx ;; aarch64) triple=aarch64-unknown-qnx ;; *) echo "unknown ARCH" >&2; exit 2 ;; esac
 stage=target/qnx-tests; rm -rf "$stage"; mkdir -p "$stage"
 run=""
 for c in data linalg core hir nnef onnx_opl onnx; do
-  bin=$(find "$src/target/x86_64-pc-qnx/release" -type f -name "tract_${c}-*" ! -name "*.d" -perm -u+x | head -1)
+  bin=$(find "$src/target/$triple/release" -type f -name "tract_${c}-*" ! -name "*.d" -perm -u+x | head -1)
   [ -n "$bin" ] || { echo "no test program for tract_$c" >&2; exit 1; }
   cp "$bin" "$stage/test_tract_$c"
   run+="    display_msg \"== tract_$c\"

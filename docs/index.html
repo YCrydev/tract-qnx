@@ -60,7 +60,7 @@
   <section class="sec reveal" id="proof">
     <p class="kicker">Proof</p>
     <h2>tract's own tests, run on QNX</h2>
-    <p>A port that only runs a demo proves little. This one runs the unit tests that tract's authors wrote, on QNX 8.0 itself: 5,816 tests across seven crates.</p>
+    <p>A port that only runs a demo proves little. This one runs the unit tests that tract's authors wrote, on QNX 8.0 itself: 5,816 tests across seven crates on x86-64. The AArch64 build has 5,361 (fewer processor-specific kernels to test): 5,355 pass, none fail.</p>
     <div data-viz="tests"></div>
     <p>One script rebuilds and reruns them from a clean checkout: <code>scripts/build-tests.sh</code> then <code>scripts/run-tests.sh</code>. <a href="benchmarks.html">Full log and details</a>.</p>
   </section>
@@ -73,7 +73,7 @@
     <div class="table-scroll"><table>
       <thead><tr><th>Crate</th><th>Problem on QNX</th><th>Fix</th></tr></thead>
       <tbody>
-        <tr><td><code>inventory 0.3.25</code></td><td>Registers nothing on the <code>qnx</code> target, so tract has no kernels at run time.</td><td>Add <code>target_os = "qnx"</code> to its list. One-line patch in <code>patches/</code>.</td></tr>
+        <tr><td><code>inventory 0.3.25</code></td><td>Registers nothing on the <code>qnx</code> target, so tract has no kernels at run time.</td><td>Add <code>target_os = "qnx"</code> to its list. One-line patch in <code>patches/</code>, sent upstream as <a href="https://github.com/dtolnay/inventory/pull/94">inventory #94</a>.</td></tr>
         <tr><td><code>memmap2 0.9.12</code></td><td>Calls <code>madvise()</code> with <code>MADV_*</code> flags, which QNX's libc does not provide.</td><td>Use <code>posix_madvise()</code> on QNX. The same fix is open upstream as <a href="https://github.com/RazrFalcon/memmap2-rs/pull/182">memmap2-rs #182</a>.</td></tr>
         <tr><td><code>tract-linalg</code></td><td>Its build script assembles SIMD kernels, so it needs a QNX C compiler and archiver.</td><td>No source change. Load the SDP environment so <code>qcc</code> and <code>nto&lt;arch&gt;-ar</code> are on the path.</td></tr>
       </tbody>
@@ -146,7 +146,7 @@
       <li data-x86="Passes, KVM guest" data-arm="Passes, emulated CPU"><i>✓</i><span>Run in QEMU (benchmark completes)</span><em></em></li>
       <li data-x86="Passes" data-arm="Passes"><i>✓</i><span><code>/dev/tract</code> serves a client process, and the pole demo balances</span><em></em></li>
       <li data-x86="74.4% military uniform" data-arm="74.4% military uniform"><i>✓</i><span>MobileNetV2 gives the same answer as the Linux host</span><em></em></li>
-      <li data-x86="5,809 pass, 0 fail, 7 ignored upstream" data-arm="Not yet run" data-arm-wait><i>✓</i><span>tract's own 5,816 unit tests, run on QNX</span><em></em></li>
+      <li data-x86="5,809 pass, 0 fail, 7 ignored upstream" data-arm="5,355 pass, 0 fail, 6 ignored upstream"><i>✓</i><span>tract's own unit tests, run on QNX</span><em></em></li>
     </ul>
     <p class="honest"><strong>About the numbers.</strong> Every timing on this site was measured in a QEMU guest on a cloud VM, not on real hardware. The x86-64 guest uses KVM; the AArch64 guest is fully emulated, so its timings are slow and only show that the port works.</p>
   </section>

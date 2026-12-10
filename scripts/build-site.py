@@ -214,7 +214,7 @@ memmap2 = { path = "third_party/memmap2" }</pre>
 target_os = "nto",
 target_os = "qnx",      // the one-line fix
 target_os = "openbsd",</pre>
-<p>On the renamed target, nothing matched, so no constructor was emitted and the registry stayed empty.</p>
+<p>On the renamed target, nothing matched, so no constructor was emitted and the registry stayed empty. The fix is sent upstream as <a href="https://github.com/dtolnay/inventory/pull/94">inventory #94</a>.</p>
 <h3>See it happen</h3>
 <p>Switch between the two versions. The only difference is one line in the list.</p>
 <div data-viz="bug"></div>
@@ -702,7 +702,7 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
 <div class="note"><strong>This is not a fair race, and it is not meant to be.</strong> QNX runs as a guest inside a cloud virtual machine, so it pays for two layers of virtualization; the Linux row runs one layer down, directly on the cloud VM. The tail (p99 and max) of the QNX row is mostly the hypervisor pausing the guest. What the numbers do show: tract runs correctly on QNX 8.0, and the typical inference takes 13 microseconds even here. Bare-metal QNX numbers would need real hardware.</div>
 
 <h2>Correctness: tract's own tests, run on QNX</h2>
-<p>Timing means little if the answers are wrong. tract ships 5,816 unit tests across the seven crates the port uses. They were cross-compiled for <code>x86_64-pc-qnx</code> and run inside the QNX 8.0 guest.</p>
+<p>Timing means little if the answers are wrong. tract ships 5,816 unit tests across the seven crates the port uses. They were cross-compiled for <code>x86_64-pc-qnx</code> and run inside the QNX 8.0 guest. The same tests built for <code>aarch64-unknown-qnx</code> (5,361 there, because fewer processor-specific kernels exist) ran in the emulated ARM guest: 5,355 passed, none failed, 6 ignored upstream. Log: <code>results/tract-tests-qnx-aarch64.log</code>.</p>
 <div class="table-scroll"><table>
   <thead><tr><th>Crate</th><th class="num">Passed</th><th class="num">Failed</th><th class="num">Ignored</th></tr></thead>
   <tbody>
