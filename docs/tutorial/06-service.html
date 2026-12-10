@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Serve it as /dev/tract · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=20">
+<link rel="stylesheet" href="../style.css?v=23">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -14,17 +14,18 @@
     <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
     <a href="../benchmarks.html">Benchmarks</a>
     <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
   </nav>
 </div></header>
 <div class="wrap">
 <div class="layout">
-  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+  <aside class="side"><h4>Tutorial · 6 of 6</h4><div class="bar"><i style="width:100%"></i></div><ol start="0">
     <li><a href="index.html">Overview</a></li>
-    <li><a href="01-setup.html">Set up the toolchain</a></li>
-    <li><a href="02-port.html">Build tract for QNX</a></li>
-    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
-    <li><a href="04-classify.html">Classify a picture</a></li>
-    <li><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li class="done"><a href="01-setup.html">Set up the toolchain</a></li>
+    <li class="done"><a href="02-port.html">Build tract for QNX</a></li>
+    <li class="done"><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li class="done"><a href="04-classify.html">Classify a picture</a></li>
+    <li class="done"><a href="05-measure.html">Measure latency and jitter</a></li>
     <li><a href="06-service.html" aria-current="page">Serve it as /dev/tract</a></li>
   </ol></aside>
   <main>
@@ -140,7 +141,7 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
 <div data-viz="robot"></div>
 
 <div class="note"><strong>Limits.</strong> One request is served at a time, and the server keeps one result, so this version suits one client per model. All timings are from QEMU on a cloud VM, not hardware.</div>
-    <div class="pager"><a class="btn" href="05-measure.html">← Measure latency and jitter</a><span></span></div>
+    <div class="pager"><a href="05-measure.html"><small>Previous</small>Measure latency and jitter</a><span></span></div>
   </main>
 </div>
 </div>
@@ -148,6 +149,6 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
 <script src="../data/samples.js"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=20"></script>
+<script src="../viz.js?v=23"></script>
 </body>
 </html>

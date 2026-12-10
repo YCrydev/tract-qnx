@@ -462,7 +462,7 @@
     renderer.outputEncoding = T3.sRGBEncoding; renderer.toneMapping = T3.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     stage.append(renderer.domElement);
     const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+    const dark = true;   // the site is dark only
     const lin = (c) => (c instanceof T3.Color ? c : new T3.Color(c).convertSRGBToLinear());   // colours are given in sRGB
     const C = { orange: lin(css("--s-qnx") || "#f47230"), blue: lin(css("--s-linux") || "#257de0"), grey: lin(css("--muted") || "#888") };
     const scene = new T3.Scene(), cam = new T3.PerspectiveCamera(32, 2, 0.1, 100);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Boot QNX in QEMU · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=20">
+<link rel="stylesheet" href="../style.css?v=23">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -14,14 +14,15 @@
     <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
     <a href="../benchmarks.html">Benchmarks</a>
     <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
   </nav>
 </div></header>
 <div class="wrap">
 <div class="layout">
-  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+  <aside class="side"><h4>Tutorial · 3 of 6</h4><div class="bar"><i style="width:50%"></i></div><ol start="0">
     <li><a href="index.html">Overview</a></li>
-    <li><a href="01-setup.html">Set up the toolchain</a></li>
-    <li><a href="02-port.html">Build tract for QNX</a></li>
+    <li class="done"><a href="01-setup.html">Set up the toolchain</a></li>
+    <li class="done"><a href="02-port.html">Build tract for QNX</a></li>
     <li><a href="03-boot.html" aria-current="page">Boot QNX in QEMU</a></li>
     <li><a href="04-classify.html">Classify a picture</a></li>
     <li><a href="05-measure.html">Measure latency and jitter</a></li>
@@ -94,7 +95,7 @@ tract-qnx-bench=/path/to/target/x86_64-pc-qnx/release/tract-qnx-bench</pre>
 qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 1G \
   -kernel target/qemu/ifs.bin -display none -monitor none -serial stdio</pre>
 <p>Drop <code>-enable-kvm -cpu host</code> if the host has no KVM. It still works, only slower.</p>
-    <div class="pager"><a class="btn" href="02-port.html">← Build tract for QNX</a><a class="btn primary" href="04-classify.html">Classify a picture →</a></div>
+    <div class="pager"><a href="02-port.html"><small>Previous</small>Build tract for QNX</a><a class="next" href="04-classify.html"><small>Next · step 4</small>Classify a picture</a></div>
   </main>
 </div>
 </div>
@@ -102,6 +103,6 @@ qemu-system-x86_64 -enable-kvm -cpu host -smp 2 -m 1G \
 <script src="../data/samples.js"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=20"></script>
+<script src="../viz.js?v=23"></script>
 </body>
 </html>

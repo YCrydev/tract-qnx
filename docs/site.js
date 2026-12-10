@@ -51,6 +51,24 @@
     requestAnimationFrame(tick);
   });
 
+  // Hero panel: the priority-inheritance control, measured on QNX 8.0.
+  const ctl = document.getElementById("ctl");
+  if (ctl) {
+    const R = {
+      on: ["0", "0.38 ms", "QNX runs the server at the client's priority, 50, so the load at priority 30 cannot hold it up. Same result in 3 of 3 runs."],
+      off: ["501", "8.2 ms", "On a fixed-priority channel the server stays at priority 10, below the load at 30, and one request in ten waits. Same result in 3 of 3 runs."],
+    };
+    const set = (k) => {
+      ctl.classList.toggle("off", k === "off");
+      ctl.querySelectorAll("[data-inh]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.inh === k)));
+      document.getElementById("ctl-late").textContent = R[k][0];
+      document.getElementById("ctl-worst").textContent = R[k][1];
+      document.getElementById("ctl-say").textContent = R[k][2];
+    };
+    ctl.querySelectorAll("[data-inh]").forEach((b) => (b.onclick = () => set(b.dataset.inh)));
+    set("on");
+  }
+
   // Status list: switch architecture.
   const items = [...document.querySelectorAll("#checks li")];
   const tabs = [...document.querySelectorAll("[data-arch]")];

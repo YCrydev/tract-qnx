@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classify a picture · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=20">
+<link rel="stylesheet" href="../style.css?v=23">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -14,15 +14,16 @@
     <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
     <a href="../benchmarks.html">Benchmarks</a>
     <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
   </nav>
 </div></header>
 <div class="wrap">
 <div class="layout">
-  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+  <aside class="side"><h4>Tutorial · 4 of 6</h4><div class="bar"><i style="width:67%"></i></div><ol start="0">
     <li><a href="index.html">Overview</a></li>
-    <li><a href="01-setup.html">Set up the toolchain</a></li>
-    <li><a href="02-port.html">Build tract for QNX</a></li>
-    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li class="done"><a href="01-setup.html">Set up the toolchain</a></li>
+    <li class="done"><a href="02-port.html">Build tract for QNX</a></li>
+    <li class="done"><a href="03-boot.html">Boot QNX in QEMU</a></li>
     <li><a href="04-classify.html" aria-current="page">Classify a picture</a></li>
     <li><a href="05-measure.html">Measure latency and jitter</a></li>
     <li><a href="06-service.html">Serve it as /dev/tract</a></li>
@@ -100,7 +101,7 @@ let scores = model.run(tvec!(image.into()))?;</pre>
   </tbody>
 </table></div>
 <div class="note"><strong>An open question.</strong> The QNX guest is about twice as slow on this model, a bigger gap than on the small model in step 5 (1.4 times). The cause has not been pinned down. Likely candidates are the cost of memory access under two layers of virtualization, or a different choice of SIMD kernel. Treat the QNX figure as an upper bound, not a property of QNX.</div>
-    <div class="pager"><a class="btn" href="03-boot.html">← Boot QNX in QEMU</a><a class="btn primary" href="05-measure.html">Measure latency and jitter →</a></div>
+    <div class="pager"><a href="03-boot.html"><small>Previous</small>Boot QNX in QEMU</a><a class="next" href="05-measure.html"><small>Next · step 5</small>Measure latency and jitter</a></div>
   </main>
 </div>
 </div>
@@ -108,6 +109,6 @@ let scores = model.run(tvec!(image.into()))?;</pre>
 <script src="../data/samples.js"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=20"></script>
+<script src="../viz.js?v=23"></script>
 </body>
 </html>

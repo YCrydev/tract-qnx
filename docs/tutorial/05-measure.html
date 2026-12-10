@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Measure latency and jitter · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=20">
+<link rel="stylesheet" href="../style.css?v=23">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -14,16 +14,17 @@
     <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
     <a href="../benchmarks.html">Benchmarks</a>
     <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
   </nav>
 </div></header>
 <div class="wrap">
 <div class="layout">
-  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+  <aside class="side"><h4>Tutorial · 5 of 6</h4><div class="bar"><i style="width:83%"></i></div><ol start="0">
     <li><a href="index.html">Overview</a></li>
-    <li><a href="01-setup.html">Set up the toolchain</a></li>
-    <li><a href="02-port.html">Build tract for QNX</a></li>
-    <li><a href="03-boot.html">Boot QNX in QEMU</a></li>
-    <li><a href="04-classify.html">Classify a picture</a></li>
+    <li class="done"><a href="01-setup.html">Set up the toolchain</a></li>
+    <li class="done"><a href="02-port.html">Build tract for QNX</a></li>
+    <li class="done"><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li class="done"><a href="04-classify.html">Classify a picture</a></li>
     <li><a href="05-measure.html" aria-current="page">Measure latency and jitter</a></li>
     <li><a href="06-service.html">Serve it as /dev/tract</a></li>
   </ol></aside>
@@ -94,7 +95,7 @@ libc::pthread_setschedparam(libc::pthread_self(), libc::SCHED_FIFO, &amp;p);</pr
 <div class="note"><strong>What a virtual machine does to this.</strong> In QEMU on a cloud VM, the hypervisor can pause the whole guest. Those pauses show up as the far-right dots, and QNX cannot prevent them. To learn QNX's own worst case you need real hardware. What this setup does prove is that the port is correct and that the typical run is steady.</div>
 
 <p>The full tables, including three repeated runs, are on the <a href="../benchmarks.html">benchmarks page</a>.</p>
-    <div class="pager"><a class="btn" href="04-classify.html">← Classify a picture</a><a class="btn primary" href="06-service.html">Serve it as /dev/tract →</a></div>
+    <div class="pager"><a href="04-classify.html"><small>Previous</small>Classify a picture</a><a class="next" href="06-service.html"><small>Next · step 6</small>Serve it as /dev/tract</a></div>
   </main>
 </div>
 </div>
@@ -102,6 +103,6 @@ libc::pthread_setschedparam(libc::pthread_self(), libc::SCHED_FIFO, &amp;p);</pr
 <script src="../data/samples.js"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=20"></script>
+<script src="../viz.js?v=23"></script>
 </body>
 </html>

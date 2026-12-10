@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tract-qnx: Rust ML inference on QNX 8.0</title>
 <meta name="description" content="A port of the pure-Rust ONNX inference engine tract to QNX 8.0, with a latency and jitter benchmark and a step-by-step Rust on QNX tutorial.">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="home">
 <div class="progress" aria-hidden="true"></div>
@@ -17,9 +17,11 @@
       <a href="tutorial/index.html">Tutorial</a>
       <a href="benchmarks.html">Benchmarks</a>
       <a href="https://github.com/sonos/tract">Upstream tract</a>
+      <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
     </nav>
   </div>
   <nav class="secnav" aria-label="On this page">
+    <a href="#evidence">Evidence</a>
     <a href="#proof">Tests</a>
     <a href="#bug">The bug</a>
     <a href="#model">Real model</a>
@@ -34,19 +36,54 @@
 
 <div class="wrap">
   <section class="hero">
-    <p class="eyebrow">QNX 8.0 · x86-64 and AArch64 · Rust</p>
-    <h1>Neural network inference on QNX 8.0, in <em>pure Rust</em>.</h1>
-    <p class="lede">tract-qnx ports <a href="https://github.com/sonos/tract">tract</a>, Sonos's ONNX inference engine, to the QNX 8.0 real-time OS. No C++ runtime, no Python, two small patches, and tract's own test suite passing on the target.</p>
-    <div class="cta">
-      <a class="btn primary" href="tutorial/index.html">Follow the tutorial</a>
-      <a class="btn" href="benchmarks.html">See the numbers</a>
+    <div class="hero-text">
+      <p class="eyebrow">QNX 8.0 · x86-64 and AArch64 · pure Rust</p>
+      <h1>Neural networks on QNX 8.0, with <em>no C++ runtime</em>.</h1>
+      <p class="lede">tract-qnx ports <a href="https://github.com/sonos/tract">tract</a>, Sonos's pure-Rust ONNX engine, to the QNX real-time OS. Two small patches, tract's own test suite passing on the target, and inference served as a QNX device.</p>
+      <div class="cta">
+        <a class="btn primary" href="tutorial/index.html">Follow the tutorial</a>
+        <a class="btn" href="#evidence">See the evidence</a>
+      </div>
     </div>
-    <div class="stats">
-      <a class="stat" href="#proof"><b data-count="5809">5,809</b><span>of tract's own tests pass on QNX. 0 fail.</span></a>
-      <a class="stat" href="#bug"><b><span data-count="2">2</span> <small>of 122</small></b><span>crates needed a patch. One hid a run-time bug.</span></a>
-      <a class="stat" href="#status"><b data-count="2">2</b><span>architectures run in QEMU: x86-64 and AArch64.</span></a>
-      <a class="stat" href="#service"><b><span data-count="0">0</span> <small>of 5,000</small></b><span>requests to <code>/dev/tract</code> missed 1 ms under load. 501 did with priority inheritance off.</span></a>
+    <div class="ctl" id="ctl">
+      <div class="ctl-head">
+        <p>/dev/tract · 5,000 requests · 1 per ms</p>
+        <div class="seg" role="group" aria-label="Priority inheritance">
+          <button type="button" data-inh="on" aria-pressed="true">Inheritance on</button>
+          <button type="button" data-inh="off" aria-pressed="false">Off</button>
+        </div>
+      </div>
+      <div class="ctl-big"><b id="ctl-late">0</b><span>requests took<br>longer than 1 ms</span></div>
+      <div>
+        <div class="ctl-row"><span>Worst answer</span><b id="ctl-worst">0.38 ms</b></div>
+        <div class="ctl-bar" aria-hidden="true"><i></i></div>
+        <div class="ctl-scale" aria-hidden="true"><span>0</span><span>8.2 ms</span></div>
+      </div>
+      <p class="ctl-say" id="ctl-say" aria-live="polite"></p>
     </div>
+  </section>
+
+  <div class="stats">
+    <a class="stat" href="#proof"><b class="good" data-count="5809">5,809</b><span>of tract's own tests pass on QNX x86-64, and 5,355 on AArch64. 0 fail.</span></a>
+    <a class="stat" href="#bug"><b><span data-count="2">2</span> <small>of 122</small></b><span>crates needed a patch. One hid a run-time bug.</span></a>
+    <a class="stat" href="#model"><b>74.4%</b><span>MobileNetV2 gives the same answer on QNX as on Linux.</span></a>
+    <a class="stat" href="#status"><b data-count="2">2</b><span>architectures run in QEMU: x86-64 and AArch64.</span></a>
+  </div>
+
+  <section class="sec reveal" id="evidence">
+    <p class="kicker">Evidence</p>
+    <h2>Every claim points at a log you can rerun</h2>
+    <div class="table-scroll evidence"><table>
+      <thead><tr><th>Claim</th><th>Measured</th><th>Rerun with</th><th>Raw log</th></tr></thead>
+      <tbody>
+        <tr><td>tract's own tests pass on QNX, x86-64</td><td class="v">5,809 pass · 0 fail</td><td class="m">scripts/run-tests.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/tract-tests-qnx-x86_64.log">tract-tests-qnx-x86_64.log</a></td></tr>
+        <tr><td>The same tests pass on AArch64</td><td class="v">5,355 pass · 0 fail</td><td class="m">ARCH=aarch64 scripts/run-tests.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/tract-tests-qnx-aarch64.log">tract-tests-qnx-aarch64.log</a></td></tr>
+        <tr><td>Priority inheritance holds 1 ms under load</td><td class="v">0 of 5,000 late</td><td class="m">scripts/run-service.sh priority</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-control-qnx-x86_64-1.log">service-control-qnx-x86_64-1.log</a></td></tr>
+        <tr><td>Without inheritance, requests wait</td><td class="v">501 of 5,000 late</td><td class="m">scripts/run-service.sh priority</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-control-qnx-x86_64-1.log">service-control-qnx-x86_64-1.log</a></td></tr>
+        <tr><td>MobileNetV2 through <code>/dev/tract</code> on AArch64</td><td class="v">74.4% military uniform</td><td class="m">ARCH=aarch64 scripts/run-service.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-qnx-aarch64.log">service-qnx-aarch64.log</a></td></tr>
+        <tr><td>A late answer drops the pole</td><td class="v">fell in 0.3 to 1.7 s · held 10 s</td><td class="m">scripts/run-balance.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/balance-qnx-x86_64-1.log">balance-qnx-x86_64-1.log</a></td></tr>
+      </tbody>
+    </table></div>
   </section>
 
   <section class="sec reveal">
@@ -173,7 +210,7 @@ scripts/check-tutorial.sh    # checks every tutorial step, PASS or FAIL</pre>
 <script src="data/samples.js"></script>
 <script src="data/load.js"></script>
 <script src="data/balance.js"></script>
-<script src="viz.js?v=20"></script>
-<script src="site.js?v=20"></script>
+<script src="viz.js?v=23"></script>
+<script src="site.js?v=23"></script>
 </body>
 </html>

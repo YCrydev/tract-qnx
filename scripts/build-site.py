@@ -759,6 +759,7 @@ def top(prefix, current):
     {link("tutorial/index.html", "Tutorial", "tutorial")}
     {link("benchmarks.html", "Benchmarks", "bench")}
     <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
   </nav>
 </div></header>"""
 
@@ -773,7 +774,7 @@ def page(title, prefix, current, body):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · tract-qnx</title>
-<link rel="stylesheet" href="{prefix}style.css?v=20">
+<link rel="stylesheet" href="{prefix}style.css?v=23">
 </head>
 <body>
 {top(prefix, current)}
@@ -784,7 +785,7 @@ def page(title, prefix, current, body):
 <script src="{prefix}data/samples.js"></script>
 <script src="{prefix}data/load.js"></script>
 <script src="{prefix}data/balance.js"></script>
-<script src="{prefix}viz.js?v=20"></script>
+<script src="{prefix}viz.js?v=23"></script>
 </body>
 </html>
 """
@@ -819,14 +820,14 @@ def main():
         old.unlink()
     for i, (fname, label) in enumerate(STEPS):
         items = "\n".join(
-            f'    <li><a href="{f}"{" aria-current=\"page\"" if f == fname else ""}>{l}</a></li>'
-            for f, l in STEPS
+            f'    <li{" class=\"done\"" if 0 < k < i else ""}><a href="{f}"{" aria-current=\"page\"" if f == fname else ""}>{l}</a></li>'
+            for k, (f, l) in enumerate(STEPS)
         )
-        prev_ = f'<a class="btn" href="{STEPS[i-1][0]}">← {STEPS[i-1][1]}</a>' if i else "<span></span>"
-        next_ = (f'<a class="btn primary" href="{STEPS[i+1][0]}">{STEPS[i+1][1]} →</a>'
+        prev_ = f'<a href="{STEPS[i-1][0]}"><small>Previous</small>{STEPS[i-1][1]}</a>' if i else "<span></span>"
+        next_ = (f'<a class="next" href="{STEPS[i+1][0]}"><small>Next · step {i+1}</small>{STEPS[i+1][1]}</a>'
                  if i + 1 < len(STEPS) else "<span></span>")
         body = f"""<div class="layout">
-  <aside class="side"><h4>Neural networks on QNX 8.0</h4><ol start="0">
+  <aside class="side"><h4>Tutorial · {i} of {len(STEPS)-1}</h4><div class="bar"><i style="width:{round(100*i/(len(STEPS)-1))}%"></i></div><ol start="0">
 {items}
   </ol></aside>
   <main>
