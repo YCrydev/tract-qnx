@@ -18,6 +18,7 @@ crates.io.
 | MobileNetV2 output matches the Linux host | yes | yes, served by `/dev/tract` (74.4% military uniform) |
 | `/dev/tract` service and pole-balancing demo | yes | yes (`ARCH=aarch64 scripts/run-balance.sh`) |
 | tract's own unit tests on QNX (`scripts/run-tests.sh`) | 5,809 pass, 0 fail, 7 ignored upstream | 5,355 pass, 0 fail, 6 ignored upstream (`ARCH=aarch64`, emulated CPU; the ARM build has fewer processor-specific kernel tests) |
+| Runs on real hardware | not tried | yes, Raspberry Pi 5 with QNX 8.0: MobileNetV2, `/dev/tract` with its inheritance control, the pole demo, and tract's unit tests (5,355 pass, 0 fail) ([results](#on-real-hardware-raspberry-pi-5)) |
 
 ## What needed porting
 
@@ -229,6 +230,85 @@ control policy), so nothing needs to be copied to the target. `--fifo` moves
 the thread to `SCHED_FIFO` at the given priority and `--mlock` locks memory,
 which is how a real-time control loop would run it. Output is min / p50 / p99
 / p99.9 / max latency plus jitter.
+
+## On real hardware: Raspberry Pi 5
+
+Everything above was measured in QEMU. On 11 December 2026 the same AArch64
+binaries ran on a Raspberry Pi 5 Model B rev 1.1 (8 GB, Cortex-A76 at
+2.4 GHz) under QNX 8.0 (BSP build 738), with the boot image loaded into RAM.
+Linux numbers are from the same board under Raspberry Pi OS (kernel 6.12).
+
+**MobileNetV2**, 500 inferences after 50 warm-up, memory locked,
+`SCHED_FIFO` 50 on both systems, milliseconds:
+
+| Raspberry Pi 5 | top-1 | min | p50 | p99 | max | stddev |
+|---|---|---|---|---|---|---|
+| QNX 8.0 | 74.4% military uniform | 62.76 | 67.15 | 70.66 | 71.23 | 1.82 |
+| Linux 6.12 | 74.4% military uniform | 47.66 | 47.78 | 47.99 | 48.73 | 0.07 |
+
+Both give the same top-5 classes with the same scores. QNX is 1.4 times
+slower on this model and has more jitter. That gap is not explained yet.
+What was ruled out, each by a measurement on the board:
+
+- CPU detection: tract has no special kernels for the Cortex-A76, so both
+  systems use the same generic ones.
+- Core clock: a dependency-chain loop gives a time consistent with 2.4 GHz.
+- QNX allocator settings (`MALLOC_MEMORY_HOLD`, arena size and cache): no change.
+- tract's cache-size override (`TRACT_LLC_BYTES`): no change.
+- Keeping and reusing large buffers instead of freeing them: median got
+  worse (75.5 ms), jitter got better (stddev 0.85 ms).
+- Overheating: 73 C under load, below the point where the Pi slows itself.
+
+Repeat QNX runs later in the session gave medians of 69 to 71 ms. The open
+suspect is memory speed: `bench/src/bin/probe.rs`, which contains no tract
+code, measured 3.4 GiB/s for `memcpy` and 4.5 GiB/s for `memset` under QNX
+(`results/probe-qnx-rpi5.log`). The same probe has not yet been run under
+Linux on this board, so this is a suspicion, not a finding.
+
+**Pole demo through `/dev/tract`**, 10 seconds per case, one command every 2 ms:
+
+| Controller | Commands per second | Answer time p99 | Largest tilt | Result |
+|---|---|---|---|---|
+| default priority, CPUs idle | 500 | 42.7 us | 1.1 degrees | balanced |
+| default priority, 4 busy threads | 237 | 8,000 us | 9.3 degrees | balanced, badly degraded |
+| `SCHED_FIFO` 50, 4 busy threads | 500 | 28.2 us | 1.1 degrees | balanced |
+
+On the four-core Pi the default-priority controller loses more than half its
+commands but does not drop the pole, unlike on the two-CPU QEMU guest. With
+`SCHED_FIFO` 50, `/dev/tract-info` shows the server answering at priority 50
+and the loop is as good as on an idle machine.
+
+**MobileNetV2 behind `/dev/tract`**: 20 requests, same answer, round trip
+p50 69.3 ms.
+
+**Priority inheritance and its control.** Same test as in QEMU, with the
+load on all four cores: four threads at `SCHED_FIFO` 30, busy 8 ms of every
+10 ms, between the server (10) and the client (50). One request per
+millisecond, three runs of 5,000 requests:
+
+| Channel | Server ran at | Requests over 1 ms | p99 | worst |
+|---|---|---|---|---|
+| inherits the client's priority | priority 50 | 0 of 5,000 in every run | 62 to 64 us | 195 to 243 us |
+| fixed priority (control) | priority 10 | 501 of 5,000 in every run | 7.4 to 8.0 ms | 7.4 to 8.2 ms |
+
+With the load on only two of the four cores, as in the QEMU script, neither
+channel is late: the fixed-priority server finds a free core. With four
+default-priority busy threads, a default-priority client gets a 4.0 ms median
+round trip and a `SCHED_FIFO` 50 client 26.6 us.
+
+**tract's own unit tests** on the board: 5,355 passed, 0 failed, 6 ignored
+upstream, the same counts as in the emulated ARM guest
+(`results/tract-tests-qnx-rpi5.log`).
+
+Logs: `results/{mobilenet,balance,service,probe}-qnx-rpi5.log`,
+`results/service-control-qnx-rpi5-{1,2,3}.log` and
+`results/mobilenet-linux-rpi5.log` (`scripts/linux-baseline.sh`).
+
+**Booting QNX 8.0 on this Pi 5.** The `config.txt` in QNX's Raspberry Pi 5
+image sets `kernel_address=0x8000000`, but the first instructions of the
+boot image jump to a fixed address near `0x80000`. On this board (bootloader
+of 25 September 2026) that gave a black screen and no network. Setting
+`kernel_address=0x80000` fixed it.
 
 ## License
 

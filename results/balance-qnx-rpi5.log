@@ -1,0 +1,39 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM)
+tractd: memory locked
+tractd: serving /dev/shmem/balance-policy.onnx at /dev/tract (4 floats in, 1 floats out), priority-inheriting channel
+$ echo "--- controller at default priority, CPUs idle"
+--- controller at default priority, CPUs idle
+$ /proc/boot/balance --seconds 10
+controller: priority 10, 0 busy threads in the background
+commands:   5001 in 10.00 s (500 per second)
+answer time (us): p50 14.6  p99 42.7  max 168.0
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+$ echo "--- controller at default priority, CPUs busy"
+--- controller at default priority, CPUs busy
+$ /proc/boot/balance --seconds 10 --hog 4
+controller: priority 10, 4 busy threads in the background
+commands:   2373 in 10.00 s (237 per second)
+answer time (us): p50 3999.8  p99 8000.3  max 11999.9
+result:     BALANCED for 10 s, largest tilt 9.3 degrees
+$ cat /dev/tract-info
+model:      /dev/shmem/balance-policy.onnx
+channel:    inherits the client's priority
+requests:   7374
+inference:  last 15.09 us, worst 149.50 us
+served at:  priority 10 (last request), 10..10 (all requests)
+            priority 10: 7374 requests
+$ echo "--- controller at SCHED_FIFO 50, CPUs busy"
+--- controller at SCHED_FIFO 50, CPUs busy
+$ /proc/boot/balance --seconds 10 --hog 4 --fifo 50
+controller: priority 50, 4 busy threads in the background
+commands:   5002 in 10.00 s (500 per second)
+answer time (us): p50 14.4  p99 28.2  max 88.3
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+$ cat /dev/tract-info
+model:      /dev/shmem/balance-policy.onnx
+channel:    inherits the client's priority
+requests:   12376
+inference:  last 12.72 us, worst 149.50 us
+served at:  priority 50 (last request), 10..50 (all requests)
+            priority 10: 7374 requests
+            priority 50: 5002 requests

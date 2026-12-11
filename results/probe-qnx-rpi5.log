@@ -1,0 +1,11 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM)
+== bench/src/bin/probe.rs: platform measurements with no tract code
+chain:    3.862 ns per multiply-add step
+l1 f32:   5.08 G elements per second
+memcpy:   3.38 GiB per second
+memset:   4.45 GiB per second
+alloc:    3165.1 us to allocate, touch and free 16 MiB
+calloc:   2950.2 us to allocate zeroed and free 16 MiB
+small:    95.12 us to allocate zeroed and free 600 KiB
+random:   37.6 ns per read across 512 MiB
+clock:    52.1 ns per Instant::now()

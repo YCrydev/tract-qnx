@@ -184,8 +184,9 @@
       <li data-x86="Passes" data-arm="Passes"><i>✓</i><span><code>/dev/tract</code> serves a client process, and the pole demo balances</span><em></em></li>
       <li data-x86="74.4% military uniform" data-arm="74.4% military uniform"><i>✓</i><span>MobileNetV2 gives the same answer as the Linux host</span><em></em></li>
       <li data-x86="5,809 pass, 0 fail, 7 ignored upstream" data-arm="5,355 pass, 0 fail, 6 ignored upstream"><i>✓</i><span>tract's own unit tests, run on QNX</span><em></em></li>
+      <li data-x86-wait data-x86="Not tried" data-arm="Raspberry Pi 5: same answer, 67 ms"><i>✓</i><span>Run on real hardware (MobileNetV2, <code>/dev/tract</code>, pole demo, unit tests)</span><em></em></li>
     </ul>
-    <p class="honest"><strong>About the numbers.</strong> Every timing on this site was measured in a QEMU guest on a cloud VM, not on real hardware. The x86-64 guest uses KVM; the AArch64 guest is fully emulated, so its timings are slow and only show that the port works.</p>
+    <p class="honest"><strong>About the numbers.</strong> Unless a table says "Raspberry Pi 5", every timing on this site was measured in a QEMU guest on a cloud VM, not on real hardware. The x86-64 guest uses KVM; the AArch64 guest is fully emulated, so its timings are slow and only show that the port works. The <a href="benchmarks.html#pi5">Raspberry Pi 5 results</a> are from a real board: QNX 8.0 gives the same answers as Linux there and is 1.4 times slower on MobileNetV2, a gap that is not yet explained.</p>
   </section>
 
   <section class="sec reveal" id="start">
@@ -211,6 +212,6 @@ scripts/check-tutorial.sh    # checks every tutorial step, PASS or FAIL</pre>
 <script src="data/load.js"></script>
 <script src="data/balance.js"></script>
 <script src="viz.js?v=23"></script>
-<script src="site.js?v=23"></script>
+<script src="site.js?v=24"></script>
 </body>
 </html>

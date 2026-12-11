@@ -75,7 +75,7 @@
   const show = (arch) => {
     tabs.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.arch === arch)));
     items.forEach((li) => {
-      const wait = arch === "arm" && li.hasAttribute("data-arm-wait");
+      const wait = li.hasAttribute(`data-${arch}-wait`);
       li.classList.toggle("wait", wait);
       li.querySelector("i").textContent = wait ? "…" : "✓";
       li.querySelector("em").textContent = li.dataset[arch];

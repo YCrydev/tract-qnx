@@ -1,0 +1,23 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM)
+image:   grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   500 (after 50 warmup)
+latency (us):
+  min      62764.22
+  p50      67154.56
+  p99      70661.02
+  p99.9    71225.74
+  max      71225.74
+  mean     67058.58
+jitter (us):
+  stddev    1816.00
+  max-min   8461.52

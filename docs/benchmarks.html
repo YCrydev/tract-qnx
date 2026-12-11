@@ -137,7 +137,51 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
   </tbody>
 </table></div>
 
-<div class="note"><strong>This is not a fair race, and it is not meant to be.</strong> QNX runs as a guest inside a cloud virtual machine, so it pays for two layers of virtualization; the Linux row runs one layer down, directly on the cloud VM. The tail (p99 and max) of the QNX row is mostly the hypervisor pausing the guest. What the numbers do show: tract runs correctly on QNX 8.0, and the typical inference takes 13 microseconds even here. Bare-metal QNX numbers would need real hardware.</div>
+<div class="note"><strong>This is not a fair race, and it is not meant to be.</strong> QNX runs as a guest inside a cloud virtual machine, so it pays for two layers of virtualization; the Linux row runs one layer down, directly on the cloud VM. The tail (p99 and max) of the QNX row is mostly the hypervisor pausing the guest. What the numbers do show: tract runs correctly on QNX 8.0, and the typical inference takes 13 microseconds even here. Numbers from real hardware are <a href="#pi5">below</a>.</div>
+
+<h2 id="pi5">On a real Raspberry Pi 5</h2>
+<p>The same AArch64 binaries ran on a Raspberry Pi 5 Model B rev 1.1 (8 GB, Cortex-A76 at 2.4 GHz) under QNX 8.0, with the boot image loaded into RAM. The Linux row is the same board under Raspberry Pi OS (kernel 6.12). MobileNetV2, 500 inferences after 50 warm-up, memory locked, <code>SCHED_FIFO</code> 50 on both systems, milliseconds:</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Raspberry Pi 5</th><th>top-1</th><th>min</th><th>p50</th><th>p99</th><th>max</th><th>std dev</th></tr></thead>
+  <tbody>
+    <tr><td>QNX 8.0</td><td>74.4% military uniform</td><td class="num">62.76</td><td class="num">67.15</td><td class="num">70.66</td><td class="num">71.23</td><td class="num">1.82</td></tr>
+    <tr><td>Linux 6.12</td><td>74.4% military uniform</td><td class="num">47.66</td><td class="num">47.78</td><td class="num">47.99</td><td class="num">48.73</td><td class="num">0.07</td></tr>
+  </tbody>
+</table></div>
+<p>Both systems return the same top-5 classes with the same scores. QNX is 1.4 times slower on this model and has more jitter, and that gap is not explained yet. Later QNX runs in the same session gave medians of 69 to 71 ms.</p>
+<p>What was ruled out, each by a measurement on the board:</p>
+<ul>
+  <li><strong>CPU detection.</strong> tract has no special kernels for the Cortex-A76, so both systems use the same generic ones.</li>
+  <li><strong>Core clock.</strong> A dependency-chain loop gives a time consistent with 2.4 GHz.</li>
+  <li><strong>QNX allocator settings</strong> (<code>MALLOC_MEMORY_HOLD</code>, arena size and cache): no change.</li>
+  <li><strong>tract's cache-size override</strong> (<code>TRACT_LLC_BYTES</code>): no change.</li>
+  <li><strong>Reusing large buffers</strong> instead of freeing them: the median got worse (75.5 ms), the jitter got better (std dev 0.85 ms).</li>
+  <li><strong>Overheating.</strong> 73 °C under load, below the point where the Pi slows itself.</li>
+</ul>
+<p>The open suspect is memory speed. A probe with no tract code in it (<code>bench/src/bin/probe.rs</code>) measured 3.4 GiB/s for <code>memcpy</code> and 4.5 GiB/s for <code>memset</code> under QNX. The same probe has not yet been run under Linux on this board, so this is a suspicion, not a finding.</p>
+
+<h3>The pole demo on the board</h3>
+<p>Ten seconds per case, one motor command every 2 ms, each one an answer from <code>/dev/tract</code>:</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Controller</th><th>Commands per second</th><th>Answer time p99</th><th>Largest tilt</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>default priority, CPUs idle</td><td class="num">500</td><td class="num">42.7 µs</td><td class="num">1.1°</td><td>balanced</td></tr>
+    <tr><td>default priority, 4 busy threads</td><td class="num">237</td><td class="num">8,000 µs</td><td class="num">9.3°</td><td>balanced, badly degraded</td></tr>
+    <tr><td><code>SCHED_FIFO</code> 50, 4 busy threads</td><td class="num">500</td><td class="num">28.2 µs</td><td class="num">1.1°</td><td>balanced</td></tr>
+  </tbody>
+</table></div>
+<p>On the four-core Pi the default-priority controller loses more than half its commands but does not drop the pole, unlike on the two-CPU QEMU guest. With <code>SCHED_FIFO</code> 50 the server answers at priority 50 and the loop is as good as on an idle machine. MobileNetV2 behind <code>/dev/tract</code> gave the same answer with a 69.3 ms median round trip over 20 requests.</p>
+<h3>Priority inheritance and its control, on the board</h3>
+<p>The same test as in QEMU, with the load on all four cores: four threads at <code>SCHED_FIFO</code> 30, busy 8 ms of every 10 ms, between the server (10) and the client (50). One request per millisecond, three runs of 5,000 requests:</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Channel</th><th>Server ran at</th><th>Requests over 1 ms</th><th>p99</th><th>worst</th></tr></thead>
+  <tbody>
+    <tr><td>inherits the client's priority</td><td>priority 50</td><td>0 of 5,000 in every run</td><td class="num">62 to 64 µs</td><td class="num">195 to 243 µs</td></tr>
+    <tr><td>fixed priority (control)</td><td>priority 10</td><td>501 of 5,000 in every run</td><td class="num">7.4 to 8.0 ms</td><td class="num">7.4 to 8.2 ms</td></tr>
+  </tbody>
+</table></div>
+<p>With the load on only two of the four cores, as in the QEMU script, neither channel is late: the fixed-priority server finds a free core. With four default-priority busy threads, a default-priority client gets a 4.0 ms median round trip and a <code>SCHED_FIFO</code> 50 client 26.6 µs.</p>
+<div class="note"><strong>tract's own unit tests on the board:</strong> 5,355 passed, 0 failed, 6 ignored upstream, the same counts as in the emulated ARM guest (<code>results/tract-tests-qnx-rpi5.log</code>). <strong>One boot fix was needed:</strong> the <code>config.txt</code> in QNX's Raspberry Pi 5 image sets <code>kernel_address=0x8000000</code>, but the boot image's first instructions jump to a fixed address near <code>0x80000</code>; on this board that gave a black screen until the line was changed to <code>kernel_address=0x80000</code>. Logs: <code>results/*-rpi5.log</code>.</div>
 
 <h2>Correctness: tract's own tests, run on QNX</h2>
 <p>Timing means little if the answers are wrong. tract ships 5,816 unit tests across the seven crates the port uses. They were cross-compiled for <code>x86_64-pc-qnx</code> and run inside the QNX 8.0 guest. The same tests built for <code>aarch64-unknown-qnx</code> (5,361 there, because fewer processor-specific kernels exist) ran in the emulated ARM guest: 5,355 passed, none failed, 6 ignored upstream. Log: <code>results/tract-tests-qnx-aarch64.log</code>.</p>
