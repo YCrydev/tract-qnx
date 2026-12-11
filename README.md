@@ -318,7 +318,10 @@ makes QNX's startup code flash the light at each stage
 image sets `kernel_address=0x8000000`, but the first instructions of the
 boot image jump to a fixed address near `0x80000`. On this board (bootloader
 of 25 September 2026) that gave a black screen and no network. Setting
-`kernel_address=0x80000` fixed it.
+`kernel_address=0x80000` fixed it. The same holds for QNX's own Quick Start
+image with nothing else changed: its boot file (startup address `0x83808`)
+started with that one line edited, and its SSH server answered about a
+minute after power-on.
 
 ## License
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Run it on a Raspberry Pi 5 · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=23">
+<link rel="stylesheet" href="../style.css?v=27">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -67,9 +67,11 @@ kernel_address=0x80000      # was 0x8000000
 force_turbo=1               # added: hold the processor at full speed</pre>
 <div class="note"><strong>The line that cost us a day.</strong> QNX's image ships with <code>kernel_address=0x8000000</code>. On our board that gave a black screen, no network and no blinking. The reason is in the first three instructions of every QNX boot file for this board:
 <pre>80000:  adr  x19, 0x80fa0      ; find the image header
-80004:  ldr  w19, [x19, #12]   ; read the startup address (0x83938 here)
+80004:  ldr  w19, [x19, #12]   ; read the startup address (0x83828 here)
 80008:  br   x19               ; jump there</pre>
 The jump target is a fixed address just above <code>0x80000</code>. If the firmware has loaded the file at <code>0x8000000</code> instead, nothing is there. With <code>kernel_address=0x80000</code> the file is loaded where its own first jump expects it.</div>
+<div data-viz="loadaddr"></div>
+<p>This is not specific to our build. We put QNX's own boot file from the Quick Start image back on the card and changed only this one line: it started, and its SSH server answered about a minute after power-on.</p>
 <p>After copying, eject the card, plug it back in and compare the copy with the original (<code>cmp</code>, or a checksum). Our reader silently corrupted one 128 KiB block twice; a boot file with a bad block fails in ways that look like anything but a bad copy.</p>
 
 <h2>4. Power on and read the light</h2>
@@ -77,10 +79,10 @@ The jump target is a fixed address just above <code>0x80000</code>. If the firmw
 <div class="table-scroll"><table>
   <thead><tr><th>Green light</th><th>Meaning</th></tr></thead>
   <tbody>
-    <tr><td>Slow blink, 1 s on and 1 s off</td><td>QNX is up and the demos are running. This lasts about a minute and a half.</td></tr>
-    <tr><td>Rapid flicker</td><td>Finished. The output is in <code>tract-results.txt</code> on the card.</td></tr>
-    <tr><td>Long on, short off</td><td>Finished, but the card could not be written. The output is still in <code>/dev/shmem/tract-results.txt</code> on the board.</td></tr>
-    <tr><td>Steady, never blinks</td><td>QNX did not start. See "If the light never blinks" below.</td></tr>
+    <tr><td><i class="led led-slow"></i>Slow blink, 1 s on and 1 s off</td><td>QNX is up and the demos are running. This lasts about a minute and a half.</td></tr>
+    <tr><td><i class="led led-flick"></i>Rapid flicker</td><td>Finished. The output is in <code>tract-results.txt</code> on the card.</td></tr>
+    <tr><td><i class="led led-long"></i>Long on, short off</td><td>Finished, but the card could not be written. The output is still in <code>/dev/shmem/tract-results.txt</code> on the board.</td></tr>
+    <tr><td><i class="led led-steady"></i>Steady, never blinks</td><td>QNX did not start. See "If the light never blinks" below.</td></tr>
   </tbody>
 </table></div>
 <p>The light is the ACT LED, wired to GPIO 9 of the board's always-on GPIO block and lit when the pin is low. The BSP ships a tool for those pins, so the blink is two shell lines:</p>
@@ -138,14 +140,15 @@ static void led(int on) {
 <div class="table-scroll"><table>
   <thead><tr><th>Flashes in the last group you see</th><th>Startup got as far as</th></tr></thead>
   <tbody>
-    <tr><td>none</td><td>Nothing ran. The firmware did not start the image: check <code>kernel=</code> and <code>kernel_address=</code>.</td></tr>
-    <tr><td>1</td><td>Entered <code>main</code></td></tr>
-    <tr><td>2</td><td>Read the memory layout from the firmware</td></tr>
-    <tr><td>3</td><td>Started the other processor cores</td></tr>
-    <tr><td>4</td><td>Set up interrupts, the clock and the hardware list</td></tr>
-    <tr><td>5</td><td>Loaded the kernel; startup is done</td></tr>
+    <tr><td><i class="led led-steady"></i>none</td><td>Nothing ran. The firmware did not start the image: check <code>kernel=</code> and <code>kernel_address=</code>.</td></tr>
+    <tr><td><i class="led led-c1"></i>1</td><td>Entered <code>main</code></td></tr>
+    <tr><td><i class="led led-c2"></i>2</td><td>Read the memory layout from the firmware</td></tr>
+    <tr><td><i class="led led-c3"></i>3</td><td>Started the other processor cores</td></tr>
+    <tr><td><i class="led led-c4"></i>4</td><td>Set up interrupts, the clock and the hardware list</td></tr>
+    <tr><td><i class="led led-c5"></i>5</td><td>Loaded the kernel; startup is done</td></tr>
   </tbody>
 </table></div>
+<p>The dots in the table flash at the real speed: each stage waits 1.5 s, flashes its number, then waits 1.2 s.</p>
 <p>On our board the answer was "none", which pointed away from QNX and at how the file was loaded, and from there to the one line in <code>config.txt</code>. After the fix it counted to five and the slow blink followed.</p>
 <p>If you do have a serial adapter: QNX's console on this board is the Pi 5's dedicated three-pin debug connector between the two HDMI sockets, not pins 8 and 10 of the 40-pin header.</p>
 
@@ -158,6 +161,6 @@ static void led(int on) {
 <script src="../data/samples.js"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=23"></script>
+<script src="../viz.js?v=27"></script>
 </body>
 </html>

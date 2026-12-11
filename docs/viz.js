@@ -945,6 +945,46 @@
     }
   }
 
-  const MOUNT = { pipeline, bug, boot, latency, samples, net3d, robot, machines, balance, tests };
+
+  // --------------------------------------------------------------- loadaddr
+  // Where the Pi firmware puts the boot file, and where the file's first
+  // instruction jumps. Drawn to scale over the first 256 MiB of memory.
+  function loadaddr(root) {
+    const wrap = el("div", "vz vz-load");
+    const X = (mib) => 20 + (mib / 256) * 520, LEN = 116, T = X(0.5);
+    const CASES = [
+      { k: "0x8000000", label: "As shipped: kernel_address=0x8000000", at: 128, cls: "bad",
+        text: "The firmware puts the file 128 MiB up. Its first instruction then jumps to <code>0x83828</code>, near the bottom of memory, where nothing was loaded. The board hangs before QNX prints or blinks anything." },
+      { k: "0x80000", label: "Fixed: kernel_address=0x80000", at: 0.5, cls: "ok",
+        text: "The firmware puts the file at <code>0x80000</code>. The same jump to <code>0x83828</code> now lands 14 KiB inside the file, on QNX's startup code." },
+    ];
+    const tabs = el("div", "vz-tabs"), plot = el("div", "vz-load-scroll"), cap = el("p");
+    cap.setAttribute("aria-live", "polite");
+    CASES.forEach((c, i) => {
+      const b = el("button", "vz-btn", c.label); b.type = "button";
+      b.addEventListener("click", () => show(i)); tabs.append(b);
+    });
+    function show(i) {
+      const c = CASES[i], s = X(c.at);
+      [...tabs.children].forEach((b, k) => b.setAttribute("aria-pressed", k === i));
+      const arc = c.cls === "bad"
+        ? `<path class="jump" d="M ${s + 2} 62 C ${s - 50} 8, ${T + 70} 8, ${T + 4} 56" marker-end="url(#la-${c.cls})"/><text x="${(s + T) / 2}" y="14" text-anchor="middle">first jump: to 0x83828</text>`
+        : `<path class="jump" d="M ${T + 1} 40 L ${T + 1} 56" marker-end="url(#la-${c.cls})"/><text x="${T + 12}" y="38">first jump: to 0x83828, inside the file</text>`;
+      plot.innerHTML = `<svg viewBox="0 0 560 150" role="img" aria-label="Memory from 0 to 256 MiB. ${c.label}.">
+        <defs><marker id="la-${c.cls}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--${c.cls})"/></marker></defs>
+        <rect class="mem" x="20" y="64" width="520" height="36" rx="4"/>
+        <rect class="img" x="${s}" y="64" width="${X(LEN) - 20}" height="36" rx="3"/>
+        <text class="imgt" x="${s + (X(LEN) - 20) / 2}" y="87" text-anchor="middle">the boot file, 116 MiB</text>
+        <g class="${c.cls}">${arc}<circle class="dot" cx="${T + 1}" cy="64" r="4"/></g>
+        ${[[0, "0", "start"], [128, "0x8000000 (128 MiB)", "middle"], [256, "256 MiB", "end"]].map(([m, t, a]) =>
+          `<line class="tk" x1="${X(m)}" x2="${X(m)}" y1="100" y2="108"/><text x="${X(m)}" y="124" text-anchor="${a}">${t}</text>`).join("")}
+        <line class="tk" x1="${T}" x2="${T}" y1="100" y2="130"/><text x="${T + 6}" y="144">0x80000</text>
+      </svg>`;
+      cap.innerHTML = c.text;
+    }
+    wrap.append(tabs, plot, cap); root.append(wrap); show(0);
+  }
+
+  const MOUNT = { pipeline, bug, boot, latency, samples, net3d, robot, machines, balance, tests, loadaddr };
   document.querySelectorAll("[data-viz]").forEach((n) => MOUNT[n.dataset.viz] && MOUNT[n.dataset.viz](n));
 })();
