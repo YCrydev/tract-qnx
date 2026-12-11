@@ -10,11 +10,13 @@
  * client that sent the request.
  */
 #include <errno.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/iofunc.h>   /* before dispatch.h: it defines the OCB type the handlers use */
 #include <sys/dispatch.h>
 #include <sys/neutrino.h>
+#include <sys/procmgr.h>
 #include <sys/resmgr.h>
 #include <sys/stat.h>
 
@@ -31,6 +33,39 @@ static size_t g_in_len, g_out_cap, g_out_len;
 static char g_info_buf[2048];
 static size_t g_info_len;
 static int g_fixed_priority;
+static int g_dropped;
+
+/* 1 once the abilities below are denied, locked, and the denial was checked. */
+int tract_resmgr_abilities_dropped(void) { return g_dropped; }
+
+/* tractd runs as root so it can register names under /dev. Once both names
+ * are attached it needs none of root's other powers, so it gives them up:
+ * each ability is denied and the setting is locked, which also covers any
+ * code that later runs inside this process. Then it checks that the denial
+ * holds by trying to register one more name, which must now be refused. */
+static void drop_abilities(dispatch_t *dpp, resmgr_attr_t *rattr)
+{
+    const unsigned f = PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK;
+    int rc = procmgr_ability(0,
+        f | PROCMGR_AID_PATHSPACE, f | PROCMGR_AID_SPAWN, f | PROCMGR_AID_FORK,
+        f | PROCMGR_AID_SETUID, f | PROCMGR_AID_SETGID, f | PROCMGR_AID_REBOOT,
+        f | PROCMGR_AID_INTERRUPT, f | PROCMGR_AID_IO,
+        PROCMGR_AID_EOL);
+    if (rc != EOK) { printf("tractd: could not drop abilities (%s)\n", strerror(rc)); return; }
+
+    static iofunc_attr_t attr_probe;
+    iofunc_attr_init(&attr_probe, S_IFCHR | 0444, NULL, NULL);
+    int id = resmgr_attach(dpp, rattr, "/dev/tract-denied", _FTYPE_ANY, 0, &connect_funcs, &io_funcs, &attr_probe);
+    if (id == -1) {
+        g_dropped = 1;
+        printf("tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io\n");
+        printf("tractd: check: registering another name is now refused (%s)\n", strerror(errno));
+    } else {
+        resmgr_detach(dpp, id, 0);
+        printf("tractd: abilities were set but a new name could still be registered\n");
+    }
+    fflush(stdout);
+}
 
 /* Control experiment: serve on a channel that does not inherit priority. */
 void tract_resmgr_set_fixed_priority(int on) { g_fixed_priority = on; }
@@ -116,6 +151,8 @@ int tract_resmgr_serve(const char *dev, const char *info, size_t in_len, size_t 
     iofunc_attr_init(&attr_info, S_IFCHR | 0444, NULL, NULL);
     if (resmgr_attach(dpp, &rattr, dev, _FTYPE_ANY, 0, &connect_funcs, &io_funcs, &attr_dev) == -1) return errno;
     if (resmgr_attach(dpp, &rattr, info, _FTYPE_ANY, 0, &connect_funcs, &io_funcs, &attr_info) == -1) return errno;
+
+    drop_abilities(dpp, &rattr);
 
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);
     if (!ctp) return errno;

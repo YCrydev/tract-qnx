@@ -44,6 +44,7 @@ mod qnx {
 
     extern "C" {
         fn tract_resmgr_set_fixed_priority(on: c_int);
+        fn tract_resmgr_abilities_dropped() -> c_int;
         fn tract_resmgr_serve(
             dev: *const c_char,
             info: *const c_char,
@@ -95,6 +96,9 @@ mod qnx {
                     s += &format!("            priority {p}: {c} requests\n");
                 }
             }
+        }
+        if unsafe { tract_resmgr_abilities_dropped() } != 0 {
+            s += "abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked\n";
         }
         let n = s.len().min(cap);
         unsafe { std::ptr::copy_nonoverlapping(s.as_ptr(), buf as *mut u8, n) };

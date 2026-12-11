@@ -78,6 +78,18 @@ if os == "qnx" || os == "nto" {
 }</pre>
 <div class="note"><strong>Header order matters.</strong> Include <code>&lt;sys/iofunc.h&gt;</code> before <code>&lt;sys/dispatch.h&gt;</code>. The other way round, the handler's <code>ocb</code> argument is a <code>void *</code> and <code>ocb-&gt;offset</code> does not compile.</div>
 
+<h2>Giving up root's powers</h2>
+<p><code>tractd</code> starts as root because registering a name under <code>/dev</code> needs the <code>pathspace</code> ability. After both names are attached it needs nothing else from root, so it denies and locks the abilities it will never use. This also covers anything that later runs inside the process, including the model code.</p>
+<pre>const unsigned f = PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK;
+procmgr_ability(0,
+    f | PROCMGR_AID_PATHSPACE, f | PROCMGR_AID_SPAWN, f | PROCMGR_AID_FORK,
+    f | PROCMGR_AID_SETUID, f | PROCMGR_AID_SETGID, f | PROCMGR_AID_REBOOT,
+    f | PROCMGR_AID_INTERRUPT, f | PROCMGR_AID_IO,
+    PROCMGR_AID_EOL);</pre>
+<p>It then tries to register one more name. QNX must refuse, and the start-up output shows that it does:</p>
+<pre>tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)</pre>
+
 <h2>The QNX part: the server runs at the caller's priority</h2>
 <p>A request to a resource manager is a QNX message. When the server receives it, the kernel raises or lowers the server thread to the sender's priority. Nothing in <code>tractd</code> asks for this. It means an urgent client gets an urgent answer, even from a shared service, and a background client cannot hold it up.</p>
 <pre>scripts/run-service.sh priority</pre>
