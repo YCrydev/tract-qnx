@@ -11,13 +11,4 @@ sched: SCHED_FIFO priority 50
 os:      linux aarch64
 model:   models/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
 iters:   500 (after 50 warmup)
-latency (us):
-  min      47660.53
-  p50      47782.13
-  p99      47988.12
-  p99.9    48725.29
-  max      48725.29
-  mean     47791.40
-jitter (us):
-  stddev      70.88
-  max-min   1064.76
+(timing lines removed: this repository reports timings on QNX only)

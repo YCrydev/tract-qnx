@@ -170,30 +170,28 @@
   // ---------------------------------------------------------------- latency
   // Median of three runs, microseconds. Same figures as the table on the page.
   const Q = [["min", null], ["p50", 50], ["p99", 99], ["p99.9", 99.9], ["max", 100]];
-  const DATA = { qnx: [12.95, 13.35, 46.21, 73.99, 225.13], linux: [9.21, 9.51, 19.36, 31.86, 54.72] };
-  const NAMES = { qnx: "QNX 8.0 guest", linux: "Linux host" };
+  const DATA = { qnx: [12.95, 13.35, 46.21, 73.99, 225.13] };
+  const NAMES = { qnx: "QNX 8.0 guest" };
   function latency(root) {
     const W = 720, H = 300, L = 64, R = 24, T = 34, B = 44, lo = 5, hi = 500;
     const x = (v) => L + ((Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))) * (W - L - R);
     const y = (r) => T + 22 + r * ((H - T - B - 22) / (Q.length - 1));
     const wrap = el("div", "vz vz-lat");
-    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Latency by percentile for QNX 8.0 guest and Linux host, logarithmic scale">`;
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Latency by percentile for the QNX 8.0 guest, logarithmic scale">`;
     [5, 10, 20, 50, 100, 200, 500].forEach((t) => {
       svg += `<line class="grid" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H - B}"/><text class="tick" x="${x(t)}" y="${H - B + 18}" text-anchor="middle">${t}</text>`;
     });
     svg += `<text class="tick" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">microseconds per inference (log scale)</text>`;
     Q.forEach(([name], r) => {
-      const a = x(DATA.linux[r]), b = x(DATA.qnx[r]);
       svg += `<text class="row" x="${L - 12}" y="${y(r) + 4}" text-anchor="end">${name}</text>`;
-      svg += `<line class="link" x1="${a}" x2="${b}" y1="${y(r)}" y2="${y(r)}"/>`;
-      ["linux", "qnx"].forEach((k) => {
+      ["qnx"].forEach((k) => {
         svg += `<circle class="dot ${k}" cx="${x(DATA[k][r])}" cy="${y(r)}" r="6"/>`;
         svg += `<circle class="hit" cx="${x(DATA[k][r])}" cy="${y(r)}" r="14" tabindex="0" data-tip="${NAMES[k]} · ${name}: ${DATA[k][r].toFixed(2)} µs"/>`;
       });
     });
     svg += `<g class="dl"><line x1="0" x2="0" y1="${T - 6}" y2="${H - B}"/><text y="${T - 12}" text-anchor="middle">deadline</text></g></svg>`;
     wrap.innerHTML = `
-      <div class="vz-legend"><span><i class="sw qnx"></i>QNX 8.0 guest (QEMU with KVM)</span><span><i class="sw linux"></i>Linux host</span></div>
+      <div class="vz-legend"><span><i class="sw qnx"></i>QNX 8.0 guest (QEMU with KVM)</span></div>
       <div class="vz-plot">${svg}<div class="vz-tip" hidden></div></div>
       <label class="vz-slider">Your deadline: <output></output>
         <input type="range" min="0" max="1000" value="560" aria-label="Deadline in microseconds"></label>
@@ -226,7 +224,7 @@
       const shown = d < 20 ? d.toFixed(1) : Math.round(d);
       outp.textContent = `${shown} µs`;
       dl.setAttribute("transform", `translate(${x(d)},0)`);
-      verdict.innerHTML = ["qnx", "linux"].map((k) => {
+      verdict.innerHTML = ["qnx"].map((k) => {
         const [cls, txt] = meets(DATA[k], d);
         return `<p class="${cls}"><i class="sw ${k}"></i><strong>${NAMES[k]}:</strong> ${txt}.</p>`;
       }).join("");
@@ -241,8 +239,8 @@
     const SET = root.dataset.set === "load"
       ? { D: window.TRACT_LOAD, keys: ["def", "fifo"], col: { def: "--s-linux", fifo: "--s-qnx" }, short: { def: "Default", fifo: "FIFO" },
           names: { def: "Default scheduling, CPUs busy", fifo: "SCHED_FIFO priority 50, CPUs busy" }, lo: 5, hi: 20000, dmin: 20, dmax: 10000, start: 100 }
-      : { D: window.TRACT_SAMPLES, keys: ["qnx", "linux"], col: { qnx: "--s-qnx", linux: "--s-linux" }, short: { qnx: "QNX", linux: "Linux" },
-          names: { qnx: "QNX 8.0 guest (QEMU with KVM)", linux: "Linux host" }, lo: 5, hi: 500, dmin: 8, dmax: 400, start: 61 };
+      : { D: window.TRACT_SAMPLES, keys: ["qnx"], col: { qnx: "--s-qnx" }, short: { qnx: "QNX" },
+          names: { qnx: "QNX 8.0 guest (QEMU with KVM)" }, lo: 5, hi: 500, dmin: 8, dmax: 400, start: 61 };
     const D = SET.D;
     if (!D) return SET.keys[0] === "qnx" ? latency(root) : undefined;
     const KEYS = SET.keys, N = D[KEYS[0]].length;
@@ -519,7 +517,7 @@
       }
       requestAnimationFrame(frame);
     }
-    return { T3, scene, M, C, G, add, setView, start };
+    return { T3, scene, cam, M, C, G, add, setView, start };
   }
 
   // ------------------------------------------------------------------ robot
@@ -985,6 +983,175 @@
     wrap.append(tabs, plot, cap); root.append(wrap); show(0);
   }
 
-  const MOUNT = { pipeline, bug, boot, latency, samples, net3d, robot, machines, balance, tests, loadaddr };
+
+  // -------------------------------------------------------------------- pi5
+  // A simplified Raspberry Pi 5, to show where the status light, the card
+  // slot and the debug connector are, with the light blinking in the
+  // patterns rpi5/blink.sh produces. Sizes are in millimetres, then scaled.
+  function pi5(root) {
+    const MODES = [
+      { k: "run", name: "Running", on: 1, off: 1, text: "Slow blink: QNX is up and the demos are running." },
+      { k: "saved", name: "Saved", on: 0.1, off: 0.1, text: "Rapid flicker: finished, results are on the card." },
+      { k: "fail", name: "Card not written", on: 2, off: 0.3, text: "Long on, short off: finished, but the card could not be written." },
+      { k: "dead", name: "Not started", on: 1, off: 0, text: "Steady: QNX did not start." },
+    ];
+    const PARTS = [
+      ["Status light", "the green light this page reads", [2, 22.6, 7]],
+      ["microSD card", "in a slot under the board", [-7, 30, -2]],
+      ["Debug serial connector", "three pins between the HDMI sockets", [32.5, 2.5, 10]],
+      ["USB-C power", "", [12, -3, 7]],
+      ["Ethernet", "", [88, 10.5, 9]],
+    ];
+    const wrap = el("div", "vz vz-robot vz-pi");
+    wrap.innerHTML = `
+      <div class="vz-stage3d"></div>
+      <div class="vz-netside">
+        <div class="vz-tabs">${MODES.map((m) => `<button type="button" class="vz-btn" data-m="${m.k}">${m.name}</button>`).join("")}</div>
+        <p class="vz-now"><strong></strong><span></span></p>
+        <ol class="vz-parts">${PARTS.map(([n, d]) => `<li><strong>${n}</strong>${d ? `<span>${d}</span>` : ""}</li>`).join("")}</ol>
+        <small>Simplified model of a Raspberry Pi 5, not to exact scale. Drag to look around.</small>
+      </div>`;
+    root.append(wrap);
+    const stage = wrap.querySelector(".vz-stage3d"), now = wrap.querySelector(".vz-now");
+    let mode = MODES[0], clock = 0;
+    function ui() {
+      now.firstChild.textContent = mode.name; now.lastChild.textContent = mode.text;
+      wrap.querySelectorAll("[data-m]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === mode.k));
+    }
+    wrap.querySelectorAll("[data-m]").forEach((b) => b.addEventListener("click", () => { mode = MODES.find((m) => m.k === b.dataset.m); clock = 0; ui(); }));
+    ui();
+    loadThree().then(() => {
+      const st = studio(stage, wrap); if (!st) return;
+      const { T3, scene, cam, M, G, add } = st;
+      const S = 1 / 30, LIFT = 0.34;
+      let narrow = null;
+      const view = () => { const n = stage.clientWidth < 360; if (n === narrow) return; narrow = n; const far = n ? 1.45 : 1.18; st.setView([-2.9 * far, 2.3 * far, 3.0 * far], [-0.05, 0.5, 0]); };
+      view();
+      const pi = new T3.Group(); pi.position.y = LIFT; scene.add(pi);
+      const at = (x, y, z) => [(x - 42.5) * S, z * S, (28 - y) * S];
+      // box from x0..x1, y0..y1 on the board (y up the long edge), sitting at height z0, h tall
+      const B = (x0, x1, y0, y1, z0, h, mat) => add(G.box((x1 - x0) * S, h * S, (y1 - y0) * S), mat, pi, ...at((x0 + x1) / 2, (y0 + y1) / 2, z0 + h / 2));
+      const pcb = M.paint(0x176b3f), gold = M.paint(0xd9b24a), cream = M.paint(0xe8e2d0), usb3 = M.paint(0x2f6fd6), chip = M.rubber;
+      const black = M.paint(0x07090b), tan = M.paint(0xb48a56), brass = M.paint(0xb8923a), lid = M.paint(0xc6ccd3), ferrite = M.paint(0x565d66);
+      const occ = [];   // footprints already used, so the small parts do not land on big ones
+      const P = (x0, x1, y0, y1, z0, h, mat) => { if (z0 === 0) occ.push([x0, x1, y0, y1]); return B(x0, x1, y0, y1, z0, h, mat); };
+      const HOLES = [[3.5, 3.5], [61.5, 3.5], [3.5, 52.5], [61.5, 52.5]];
+      // board with rounded corners and real mounting holes
+      const X = (x) => (x - 42.5) * S, Z = (y) => (28 - y) * S, R = 3, sh = new T3.Shape();
+      sh.moveTo(X(R), Z(0)); sh.lineTo(X(85 - R), Z(0)); sh.quadraticCurveTo(X(85), Z(0), X(85), Z(R));
+      sh.lineTo(X(85), Z(56 - R)); sh.quadraticCurveTo(X(85), Z(56), X(85 - R), Z(56));
+      sh.lineTo(X(R), Z(56)); sh.quadraticCurveTo(X(0), Z(56), X(0), Z(56 - R));
+      sh.lineTo(X(0), Z(R)); sh.quadraticCurveTo(X(0), Z(0), X(R), Z(0));
+      HOLES.forEach(([x, y]) => { const h = new T3.Path(); h.absarc(X(x), Z(y), 1.35 * S, 0, Math.PI * 2, true); sh.holes.push(h); });
+      const bg = new T3.ExtrudeGeometry(sh, { depth: 1.4 * S, bevelEnabled: false, curveSegments: 10 }); bg.rotateX(Math.PI / 2);
+      add(bg, pcb, pi, 0, 0, 0);
+      // copper traces, pads and white printing, drawn once onto a texture (12 px per mm)
+      const K = 12, cv = document.createElement("canvas"); cv.width = 85 * K; cv.height = 56 * K;
+      const c2 = cv.getContext("2d"); c2.scale(K, K); c2.translate(0, 56); c2.scale(1, -1);   // now in board millimetres, y up
+      c2.lineCap = "round"; c2.lineJoin = "round";
+      const bus = (pts, n, pitch, col) => { c2.strokeStyle = col; c2.lineWidth = 0.22; for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * pitch; c2.beginPath(); pts.forEach(([x, y, dx, dy], j) => { const px = x + o * (dx == null ? 0 : dx), py = y + o * (dy == null ? 1 : dy); j ? c2.lineTo(px, py) : c2.moveTo(px, py); }); c2.stroke(); } };
+      const TR = "rgba(120,225,160,.34)";
+      bus([[39, 30, 0, 1], [42, 30, 0, 1]], 14, 0.55, TR);                                  // processor to memory
+      bus([[39, 24, 0, 1], [47, 24, 0.7, 1], [50, 21, 0.7, 1], [53, 21, 0, 1]], 8, 0.5, TR);  // processor to I/O chip
+      bus([[61, 24, 0, 1], [66, 24, 0, 1], [70, 28, 1, 0]], 6, 0.5, TR);                      // I/O chip to USB
+      bus([[57, 20, 1, 0], [57, 15, 1, 0], [62, 10, 1, 0.3], [66, 10, 0, 1]], 6, 0.5, TR);    // I/O chip to Ethernet
+      bus([[30, 38, 1, 0], [30, 44, 1, 0], [33, 47, 1, 0], [33, 50, 1, 0]], 16, 0.5, TR);     // processor to the 40-pin header
+      bus([[25.5, 21, 1, 0], [25.5, 6, 1, 0]], 7, 0.45, TR);                                  // processor to HDMI 0
+      bus([[36, 21, 1, 0], [36, 12, 1, 0], [39, 9, 1, 0], [39, 6, 1, 0]], 7, 0.45, TR);       // processor to HDMI 1
+      bus([[47.5, 23, 1, 0], [47.5, 17, 1, 0]], 5, 0.5, TR); bus([[54, 20, 1, 0], [54, 17, 1, 0]], 4, 0.5, TR);
+      bus([[22, 27, 0, 1], [16, 27, 0, 1], [13, 24, 0.7, 1], [9, 24, 0, 1]], 5, 0.5, TR);     // processor to PCIe
+      bus([[16, 15, 1, 0], [16, 19, 1, 0], [22, 24, 0.5, 0.5]], 4, 0.6, "rgba(120,225,160,.45)");
+      c2.fillStyle = "rgba(225,190,90,.75)";
+      let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      for (let i = 0; i < 150; i++) { c2.beginPath(); c2.arc(2 + rnd() * 81, 2 + rnd() * 46, 0.2, 0, 7); c2.fill(); }   // vias
+      for (let i = 0; i < 20; i++) [51.2, 53.75].forEach((y) => { c2.beginPath(); c2.arc(8.375 + i * 2.54, y, 0.85, 0, 7); c2.fill(); });
+      HOLES.forEach(([x, y]) => { c2.beginPath(); c2.arc(x, y, 3, 0, 7); c2.arc(x, y, 1.35, 0, 7, true); c2.fill(); });
+      c2.strokeStyle = "rgba(240,244,240,.8)"; c2.lineWidth = 0.18;
+      [[21.2, 20.2, 18.6, 18.6], [41.4, 22.4, 10.2, 15.2], [52.4, 19.4, 9.2, 9.2], [12.4, 8.4, 7.2, 7.2], [3.4, 34.4, 13.2, 13.2], [6.6, 49.4, 51.8, 6.1]].forEach((r) => c2.strokeRect(...r));
+      c2.fillStyle = "rgba(240,244,240,.85)"; c2.beginPath(); c2.arc(8.2, 48.6, 0.45, 0, 7); c2.fill();   // pin 1 mark
+      const label = (t, x, y, size) => { c2.save(); c2.translate(x, y); c2.scale(1, -1); c2.font = `600 ${size || 1.5}px ui-sans-serif, system-ui, sans-serif`; c2.textAlign = "center"; c2.fillText(t, 0, 0); c2.restore(); };
+      label("GPIO", 32.5, 47.2); label("UART", 32.5, 6.6, 1.2); label("HDMI0", 25.5, 7.4, 1.2); label("HDMI1", 39, 7.4, 1.2);
+      label("CAM/DISP 0", 47.5, 18.4, 1.1); label("CAM/DISP 1", 55.5, 18.4, 1.1); label("PoE", 62, 10.6, 1.2); label("FAN", 64.5, 48, 1.2);
+      label("PCIe", 10.6, 29.2, 1.2); label("PWR", 5.2, 13.6, 1.1); label("STAT", 6.4, 22, 1.1); label("BAT", 19.2, 6.4, 1.1);
+      const tex = new T3.CanvasTexture(cv); tex.encoding = T3.sRGBEncoding; tex.anisotropy = 8;
+      const skin = new T3.Mesh(new T3.PlaneGeometry(85 * S, 56 * S), new T3.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.5, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      skin.rotation.x = -Math.PI / 2; skin.position.set(0, 0.06 * S, 0); skin.receiveShadow = true; pi.add(skin);
+      // brass hex standoffs with a screw in each hole
+      HOLES.forEach(([x, y]) => {
+        const [px, , pz] = at(x, y, 0);
+        add(G.cyl(2.7 * S, 2.7 * S, LIFT - 1.4 * S, 6), brass, pi, px, -(LIFT + 1.4 * S) / 2, pz);
+        add(G.cyl(2.3 * S, 2.1 * S, 1.3 * S, 20), M.steel, pi, px, 0.65 * S, pz);
+        add(G.box(3 * S, 0.3 * S, 0.5 * S), black, pi, px, 1.3 * S, pz).rotation.y = x * 0.7 + y;
+        add(G.box(0.5 * S, 0.3 * S, 3 * S), black, pi, px, 1.3 * S, pz).rotation.y = x * 0.7 + y;
+      });
+      // 40-pin header
+      P(7, 58, 49.9, 55.1, 0, 2.5, chip);
+      for (let i = 0; i < 20; i++) [51.2, 53.75].forEach((y) => B(8.05 + i * 2.54, 8.7 + i * 2.54, y - 0.32, y + 0.32, 2.5, 6, gold));
+      // processor: substrate, metal lid with a raised centre
+      P(21.3, 39.7, 20.3, 38.7, 0, 0.6, M.paint(0x24402f));
+      B(22, 39, 21, 38, 0.6, 1.6, M.steel); B(24, 37, 23, 36, 2.2, 0.18, lid);
+      P(42, 51, 23, 37, 0, 1.1, chip); B(42.8, 43.6, 35.4, 36.2, 1.1, 0.06, cream);    // memory, pin-1 dot
+      P(53, 61, 20, 28, 0, 1, chip); B(53.7, 54.4, 26.6, 27.3, 1, 0.06, cream);        // RP1 I/O chip
+      P(13, 19, 9, 15, 0, 1, chip); B(13.6, 14.2, 13.8, 14.4, 1, 0.06, cream);         // power management
+      P(4, 16, 35, 47, 0, 1.8, M.steel); B(4.6, 15.4, 35.6, 46.4, 1.8, 0.1, lid);      // wireless module can
+      P(63, 67, 34, 46, 0, 1.2, chip);
+      P(54, 57.4, 30.2, 32.8, 0, 0.9, M.steel);                                        // crystal
+      [[20.5, 9.2], [20.5, 13.2], [9, 16.6], [13.2, 16.6], [17.4, 16.6]].forEach(([x, y]) => { P(x, x + 3.2, y, y + 3.2, 0, 2.2, ferrite); B(x + 0.5, x + 2.7, y + 0.5, y + 2.7, 2.2, 0.1, chip); });   // inductors
+      // right edge: two USB 2, two USB 3, Ethernet
+      P(70, 87.5, 37, 50.5, 0, 15.5, M.steel);
+      P(70, 87.5, 20, 33.5, 0, 15.5, M.steel);
+      [[37, 50.5, cream], [20, 33.5, usb3]].forEach(([y0, y1, m]) => [1.9, 8.9].forEach((z) => {
+        B(87.42, 87.62, y0 + 0.6, y1 - 0.6, z, 5.2, black);                    // opening
+        B(87.5, 87.78, y0 + 1.5, y1 - 1.5, z + 1.1, 1.7, m);                   // tongue
+        for (let i = 0; i < 4; i++) B(87.6, 87.82, y0 + 3.3 + i * 2, y0 + 4.2 + i * 2, z + 2.8, 0.15, gold);
+      }));
+      [[37, 50.5], [20, 33.5]].forEach(([y0, y1]) => { B(86.6, 88, y0 - 0.5, y1 + 0.5, 0.8, 0.4, M.steel); B(86.6, 88, y0 - 0.5, y1 + 0.5, 15, 0.4, M.steel); });   // flanges
+      P(66, 87.5, 2.5, 18.5, 0, 13.5, M.steel);
+      B(87.42, 87.62, 4.4, 16.6, 1.6, 8.6, black); B(87.42, 87.62, 8, 13, 10.2, 1.5, black);   // socket and its latch notch
+      for (let i = 0; i < 8; i++) B(87.5, 87.72, 6.6 + i * 1.02, 7.1 + i * 1.02, 2.2, 0.5, gold);
+      B(87.45, 87.7, 4.3, 6.5, 11.2, 1.4, M.glow(0x54d66a, 1.1)); B(87.45, 87.7, 14.5, 16.7, 11.2, 1.4, M.glow(0xf0a030, 1.1));
+      // PoE and fan connectors
+      P(59.6, 64.4, 5.6, 10.4, 0, 2.5, chip);
+      [60.75, 63.25].forEach((x) => [6.75, 9.25].forEach((y) => B(x - 0.32, x + 0.32, y - 0.32, y + 0.32, 2.5, 5.5, gold)));
+      P(61.5, 68, 50.8, 54.6, 0, 3.4, cream); B(62.2, 67.3, 51.4, 54, 3.4, 0.2, chip);
+      // bottom edge: USB-C power, battery connector, two micro HDMI with the debug connector between, camera/display connectors
+      P(7.5, 16.5, -1.5, 6, 0, 3.2, M.steel); B(8.3, 15.7, -1.62, -1.44, 0.7, 1.8, black); B(9.6, 14.4, -1.68, -1.5, 1.35, 0.5, cream);
+      P(17.6, 20.8, 0.6, 4.6, 0, 3.2, cream); B(18.1, 20.3, 0.4, 0.8, 0.8, 1.8, chip);
+      [22, 35.5].forEach((x) => { P(x, x + 7, -1.5, 6, 0, 3, M.steel); B(x + 0.6, x + 6.4, -1.62, -1.44, 0.6, 1.9, black); B(x + 1.4, x + 5.6, -1.68, -1.5, 1.3, 0.5, gold); });
+      P(30.5, 34.5, 0.4, 5, 0, 4.2, cream);
+      [31.4, 32.5, 33.6].forEach((x) => B(x - 0.25, x + 0.25, 1.6, 3.8, 4.2, 0.5, gold));
+      [46, 54].forEach((x) => { P(x, x + 3, 1, 17, 0, 5, cream); B(x + 0.6, x + 2.4, 1.6, 16.4, 5, 0.3, chip); B(x - 0.5, x, 0.6, 17.4, 0, 4.4, chip); });
+      // left edge: PCIe connector, power button, status light, card slot underneath
+      P(4.6, 7.4, 25, 34.2, 0, 1.6, cream); B(4.2, 5.2, 25.3, 33.9, 1.6, 0.35, chip);
+      P(-0.8, 3, 15.5, 19.5, 0, 2.6, cream); B(-1.4, -0.8, 16.3, 18.7, 0.5, 1.6, M.paint(0xf4f1e8));
+      const ledMat = M.glow(0x5dff8f, 2);
+      B(0.4, 3.6, 21, 24.2, 0, 1.6, ledMat);
+      const halo = new T3.Mesh(new T3.SphereGeometry(4.5 * S, 20, 14), new T3.MeshBasicMaterial({ color: 0x5dff8f, transparent: true, opacity: 0.3, blending: T3.AdditiveBlending, depthWrite: false }));
+      halo.position.set(...at(2, 22.6, 1.2)); pi.add(halo);
+      const ledLight = new T3.PointLight(0x5dff8f, 0, 0.9); ledLight.position.set(...at(2, 22, 5)); pi.add(ledLight);
+      B(0, 13, 21.5, 34.5, -3, 1.6, M.steel);
+      B(-3, 11, 22.5, 33.5, -2.6, 0.8, chip); B(-2.6, -0.6, 23.5, 32.5, -1.82, 0.05, M.paint(0xd8dde2));
+      // small surface parts: capacitors (tan) and resistors (black), kept off everything placed above
+      occ.push([-1, 8, 13, 26], [6, 59, 47.5, 56]); HOLES.forEach(([x, y]) => occ.push([x - 3.6, x + 3.6, y - 3.6, y + 3.6]));
+      const gCap = [G.box(1.1 * S, 0.6 * S, 0.6 * S), G.box(0.6 * S, 0.6 * S, 1.1 * S)], gRes = [G.box(1.1 * S, 0.4 * S, 0.6 * S), G.box(0.6 * S, 0.4 * S, 1.1 * S)];
+      const free = (x, y) => !occ.some(([a, b, c, d]) => x > a - 1.1 && x < b + 1.1 && y > c - 1.1 && y < d + 1.1);
+      const small = (x, y, i) => { const r = i % 3 === 0, t = (i >> 1) % 2, g = (r ? gRes : gCap)[t], h = r ? 0.2 : 0.3; add(g, r ? chip : tan, pi, ...at(x, y, h)); occ.push([x - 0.6, x + 0.6, y - 0.6, y + 0.6]); };
+      for (let i = 0, n = 0; i < 900 && n < 120; i++) { const x = 1.5 + rnd() * 82, y = 1.5 + rnd() * 46; if (free(x, y)) small(x, y, n++); }
+      for (let i = 0; i < 9; i++) { [[23 + i * 1.7, 19.2], [23 + i * 1.7, 39.8], [40.6, 22 + i * 1.7]].forEach(([x, y], j) => { if (free(x, y)) small(x, y, i * 2 + j); }); }   // decoupling ring round the processor
+      // numbered markers, placed over the canvas each frame
+      const pins = PARTS.map((p, i) => { const d = el("span", "vz-pin", String(i + 1)); d.setAttribute("aria-hidden", "true"); stage.append(d); return [d, new T3.Vector3(...at(...p[2])).add(pi.position)]; });
+      const v = new T3.Vector3(), dim = new T3.Color(0x17301f).convertSRGBToLinear(), lit = new T3.Color(0x5dff8f).convertSRGBToLinear();
+      st.start((dt) => {
+        view(); clock += dt;
+        const on = mode.off === 0 || reduced || clock % (mode.on + mode.off) < mode.on;
+        ledMat.color.copy(on ? lit : dim); ledMat.emissive.copy(on ? lit : dim); ledMat.emissiveIntensity = on ? 2 : 0.2;
+        ledLight.intensity = on ? 1.4 : 0; halo.visible = on;
+        const c = stage.querySelector("canvas"), w = c.clientWidth, h = c.clientHeight, ox = c.offsetLeft, oy = c.offsetTop;
+        pins.forEach(([d, p]) => { v.copy(p).project(cam); d.style.left = ox + (v.x + 1) / 2 * w + "px"; d.style.top = oy + (1 - v.y) / 2 * h + "px"; });
+      });
+    }).catch(() => { stage.textContent = "3D view could not load."; });
+  }
+
+  const MOUNT = { pipeline, bug, boot, latency, samples, net3d, robot, machines, balance, tests, loadaddr, pi5 };
   document.querySelectorAll("[data-viz]").forEach((n) => MOUNT[n.dataset.viz] && MOUNT[n.dataset.viz](n));
 })();

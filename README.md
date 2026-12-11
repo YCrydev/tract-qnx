@@ -20,6 +20,20 @@ crates.io.
 | tract's own unit tests on QNX (`scripts/run-tests.sh`) | 5,809 pass, 0 fail, 7 ignored upstream | 5,355 pass, 0 fail, 6 ignored upstream (`ARCH=aarch64`, emulated CPU; the ARM build has fewer processor-specific kernel tests) |
 | Runs on real hardware | not tried | yes, Raspberry Pi 5 with QNX 8.0: MobileNetV2, `/dev/tract` with its inheritance control, the pole demo, and tract's unit tests (5,355 pass, 0 fail) ([results](#on-real-hardware-raspberry-pi-5)) |
 
+## Where QNX is used
+
+| QNX feature | What it does here | Files |
+|---|---|---|
+| Resource manager (`resmgr_attach`, `dispatch_create`, `iofunc_func_init`) | serves the model as `/dev/tract` and `/dev/tract-info`, so any process runs inference with `open`, `write`, `read` | `bench/c/resmgr.c`, `bench/src/bin/tractd.rs`, client `bench/src/bin/tract-client.rs` |
+| Priority inheritance over message passing, and its control `ChannelCreate(_NTO_CHF_FIXED_PRIORITY)` | the server answers at the client's priority; the fixed-priority channel shows what happens without it (0 against 501 of 5,000 requests late) | `bench/c/resmgr.c`, `ITERS=2000 scripts/run-service.sh priority`, `results/service-control-qnx-*.log` |
+| `mlockall` and `SCHED_FIFO` | memory locked and real-time priority for the inference thread and the pole controller | `bench/src/lib.rs`, `bench/src/main.rs`, `bench/src/bin/balance.rs` |
+| `qcc` toolchain and the `x86_64-pc-qnx` / `aarch64-unknown-qnx` Rust targets | builds tract and its SIMD kernels for QNX 8.0 | `scripts/build-qnx.sh`, `rust-toolchain.toml`, `patches/inventory-0.3.25-qnx.patch`, `patches/memmap2-0.9.12-qnx.patch` |
+| `mkifs` boot images | QEMU images that boot QNX 8.0 and run the benchmark, the service and tract's tests | `qemu/bench.build.in`, `qemu/bench-aarch64.build.in`, `scripts/run-qemu.sh`, `scripts/run-tests.sh` |
+| Raspberry Pi 5 BSP | self-running boot image built from QNX's BSP; startup code patched to flash the status light at each boot stage | `scripts/build-rpi5-image.sh`, `rpi5/run-tract.sh`, `rpi5/blink.sh`, `patches/bsp-rpi5-startup-led-stages.patch` |
+
+Output from QNX 8.0 itself is in `results/`: the QEMU guests and a real
+Raspberry Pi 5 ([results](#on-real-hardware-raspberry-pi-5)).
+
 ## What needed porting
 
 | Crate | Problem on QNX 8.0 | Fix |
@@ -63,10 +77,10 @@ Results on a Google Cloud `n2-standard-4` VM, QNX 8.0 as a QEMU/KVM guest
 | System | min | p50 | p99 | p99.9 | max | stddev |
 |---|---|---|---|---|---|---|
 | QNX 8.0 guest | 12.95 | 13.35 | 46.21 | 73.99 | 225.13 | 6.81 |
-| Linux host | 9.21 | 9.51 | 19.36 | 31.86 | 54.72 | 1.96 |
 
-The QNX row pays for two layers of virtualization, so this shows that the
-port works, not which system is faster. Site with tutorial and full results:
+The guest pays for two layers of virtualization, so this shows that the
+port works, not how fast QNX is. This repository reports timings on QNX
+only and does not compare speed with other systems. Site with tutorial and full results:
 `docs/`.
 
 ## Deadline under load
@@ -89,7 +103,7 @@ scripts/run-qemu.sh --iters 200000 --warmup 1000 --mlock --deadline 100 --hog 4 
 
 ```
 scripts/run-service.sh            # MobileNetV2 behind /dev/tract, called by a client process
-scripts/run-service.sh priority   # who gets served first when the CPUs are busy
+ITERS=2000 scripts/run-service.sh priority   # who gets served first when the CPUs are busy
 ```
 
 `tractd` (`bench/src/bin/tractd.rs` plus the C shim `bench/c/resmgr.c`)
@@ -98,13 +112,13 @@ as raw f32 and reads the output tensor back; `cat /dev/tract-info` shows
 request counts, timings and the priority requests were served at.
 
 Requests are QNX messages, so the server thread inherits each client's
-priority. With four busy threads on both CPUs, 5,000 requests per client,
+priority. With four busy threads on both CPUs, 2,000 requests per client,
 median of three runs:
 
 | Client | Server ran at | Round trip p50 | p99 | worst |
 |---|---|---|---|---|
-| default priority (10) | priority 10 | 13,000 us | 21,032 us | 25,009 us |
-| `SCHED_FIFO` priority 50 | priority 50 | 21.9 us | 129 us | 341 us |
+| default priority (10) | priority 10 | 13,000 us | 21,022 us | 22,063 us |
+| `SCHED_FIFO` priority 50 | priority 50 | 22.0 us | 125 us | 308 us |
 
 **Control: is it really priority inheritance?** The table above compares two
 clients at different priorities. The control runs the same server on a channel
@@ -121,8 +135,9 @@ the two, busy 8 ms of every 10 ms on both CPUs. Three runs of 5,000 requests:
 The channel flag is the only difference. With the load at default priority
 instead, the fixed-priority server still has a 21 us median but its worst
 answers take 8 to 15 ms, against 0.3 ms with inheritance.
-`scripts/run-service.sh priority` runs all of it; raw logs are in
-`results/service-control-qnx-x86_64-{1,2,3}.log`.
+The tutorial command uses 2,000 requests for each opening client run. The
+periodic comparison still runs 5,000 requests per channel. See the
+[recorded guest output](results/service-control-qnx-x86_64-1.log).
 
 Limits: one request at a time, one stored result (one client per model).
 
@@ -165,9 +180,8 @@ top-5:
 ```
 
 The Linux host gives the same five classes with the same scores. Median time
-per picture: 85.2 ms on the QNX guest, 40.5 ms on the Linux host (single
-thread, 300 runs). The reason for the larger gap on this model is not yet
-known.
+per picture on the QNX guest: 85.2 ms (single thread, 300 runs, two layers
+of virtualization).
 
 `--csv -` prints every sample to the serial port; 10,000 samples per system
 are in `docs/data/samples.js` and drawn on the site.
@@ -236,22 +250,20 @@ which is how a real-time control loop would run it. Output is min / p50 / p99
 Everything above was measured in QEMU. On 11 December 2026 the same AArch64
 binaries ran on a Raspberry Pi 5 Model B rev 1.1 (8 GB, Cortex-A76 at
 2.4 GHz) under QNX 8.0 (BSP build 738), with the boot image loaded into RAM.
-Linux numbers are from the same board under Raspberry Pi OS (kernel 6.12).
 
 **MobileNetV2**, 500 inferences after 50 warm-up, memory locked,
-`SCHED_FIFO` 50 on both systems, milliseconds:
+`SCHED_FIFO` 50, milliseconds:
 
 | Raspberry Pi 5 | top-1 | min | p50 | p99 | max | stddev |
 |---|---|---|---|---|---|---|
 | QNX 8.0 | 74.4% military uniform | 62.76 | 67.15 | 70.66 | 71.23 | 1.82 |
-| Linux 6.12 | 74.4% military uniform | 47.66 | 47.78 | 47.99 | 48.73 | 0.07 |
 
-Both give the same top-5 classes with the same scores. QNX is 1.4 times
-slower on this model and has more jitter. That gap is not explained yet.
-What was ruled out, each by a measurement on the board:
+The Linux build of the same program, run on the same board under Raspberry
+Pi OS, gives the same top-5 classes with the same scores. Things tried on
+the board that did not lower the median:
 
-- CPU detection: tract has no special kernels for the Cortex-A76, so both
-  systems use the same generic ones.
+- CPU detection: tract has no special kernels for the Cortex-A76, so it
+  uses its generic ARM ones.
 - Core clock: a dependency-chain loop gives a time consistent with 2.4 GHz.
 - QNX allocator settings (`MALLOC_MEMORY_HOLD`, arena size and cache): no change.
 - tract's cache-size override (`TRACT_LLC_BYTES`): no change.
@@ -259,11 +271,10 @@ What was ruled out, each by a measurement on the board:
   worse (75.5 ms), jitter got better (stddev 0.85 ms).
 - Overheating: 73 C under load, below the point where the Pi slows itself.
 
-Repeat QNX runs later in the session gave medians of 69 to 71 ms. The open
-suspect is memory speed: `bench/src/bin/probe.rs`, which contains no tract
-code, measured 3.4 GiB/s for `memcpy` and 4.5 GiB/s for `memset` under QNX
-(`results/probe-qnx-rpi5.log`). The same probe has not yet been run under
-Linux on this board, so this is a suspicion, not a finding.
+Repeat runs later in the session gave medians of 69 to 71 ms.
+`bench/src/bin/probe.rs`, which contains no tract code, measured 3.4 GiB/s
+for `memcpy` and 4.5 GiB/s for `memset` (`results/probe-qnx-rpi5.log`).
+Whether memory speed is what limits this model is an open question.
 
 **Pole demo through `/dev/tract`**, 10 seconds per case, one command every 2 ms:
 
@@ -302,7 +313,8 @@ upstream, the same counts as in the emulated ARM guest
 
 Logs: `results/{mobilenet,balance,service,probe}-qnx-rpi5.log`,
 `results/service-control-qnx-rpi5-{1,2,3}.log` and
-`results/mobilenet-linux-rpi5.log` (`scripts/linux-baseline.sh`).
+`results/mobilenet-linux-rpi5.log` (the Linux answer for the same picture,
+`scripts/linux-baseline.sh`).
 
 **Reproduce it.** `scripts/build-rpi5-image.sh /path/to/bsp` builds one boot
 file from QNX's Raspberry Pi 5 BSP with tract, the models and the demos

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>tract-qnx: Rust ML inference on QNX 8.0</title>
 <meta name="description" content="A port of the pure-Rust ONNX inference engine tract to QNX 8.0, with a latency and jitter benchmark and a step-by-step Rust on QNX tutorial.">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body class="home">
 <div class="progress" aria-hidden="true"></div>
@@ -21,6 +21,7 @@
     </nav>
   </div>
   <nav class="secnav" aria-label="On this page">
+    <a href="#pi">Raspberry Pi 5</a>
     <a href="#evidence">Evidence</a>
     <a href="#proof">Tests</a>
     <a href="#bug">The bug</a>
@@ -37,9 +38,9 @@
 <div class="wrap">
   <section class="hero">
     <div class="hero-text">
-      <p class="eyebrow">QNX 8.0 · x86-64 and AArch64 · pure Rust</p>
+      <p class="eyebrow">QNX 8.0 · runs on a real Raspberry Pi 5 · pure Rust</p>
       <h1>Neural networks on QNX 8.0, with <em>no C++ runtime</em>.</h1>
-      <p class="lede">tract-qnx ports <a href="https://github.com/sonos/tract">tract</a>, Sonos's pure-Rust ONNX engine, to the QNX real-time OS. Two small patches, tract's own test suite passing on the target, and inference served as a QNX device.</p>
+      <p class="lede">tract-qnx ports <a href="https://github.com/sonos/tract">tract</a>, Sonos's pure-Rust ONNX engine, to the QNX real-time OS. Two small patches, tract's own test suite passing on the target, and inference served as a QNX device. It runs on a real <a href="#pi">Raspberry Pi 5</a>, not only in QEMU.</p>
       <div class="cta">
         <a class="btn primary" href="tutorial/index.html">Follow the tutorial</a>
         <a class="btn" href="#evidence">See the evidence</a>
@@ -67,8 +68,18 @@
     <a class="stat" href="#proof"><b class="good" data-count="5809">5,809</b><span>of tract's own tests pass on QNX x86-64, and 5,355 on AArch64. 0 fail.</span></a>
     <a class="stat" href="#bug"><b><span data-count="2">2</span> <small>of 122</small></b><span>crates needed a patch. One hid a run-time bug.</span></a>
     <a class="stat" href="#model"><b>74.4%</b><span>MobileNetV2 gives the same answer on QNX as on Linux.</span></a>
-    <a class="stat" href="#status"><b data-count="2">2</b><span>architectures run in QEMU: x86-64 and AArch64.</span></a>
+    <a class="stat" href="#pi"><b>Pi 5</b><span>Runs on a real Raspberry Pi 5, and in QEMU on x86-64 and AArch64.</span></a>
   </div>
+
+  <section class="sec reveal" id="pi">
+    <p class="kicker">Real hardware</p>
+    <h2>It runs on a real Raspberry Pi 5</h2>
+    <p>The same AArch64 binaries run under QNX 8.0 on a Raspberry Pi 5 (8 GB). MobileNetV2 answers 74.4% military uniform. The pole stays balanced through <code>/dev/tract</code>. With priority inheritance none of 5,000 requests is late; with the fixed-priority control, 501 are. 5,355 of tract's own unit tests pass on the board, none fail.</p>
+    <p><strong>The fix that made it boot.</strong> QNX's Raspberry Pi 5 image sets <code>kernel_address=0x8000000</code> in <code>config.txt</code>, but the first instructions of its boot file jump to a fixed address near <code>0x80000</code>. On this board that gave a black screen and no network. Changing that one line to <code>kernel_address=0x80000</code> fixed it, for this project's image and for QNX's own Quick Start image with nothing else changed.</p>
+    <p>One script, <code>scripts/build-rpi5-image.sh</code>, builds a boot file that runs the model, the pole demo and the inheritance test at power-on, saves the results to the card and reports progress on the green status light, so no serial cable or network is needed. A <a href="https://github.com/YCrydev/tract-qnx/blob/main/patches/bsp-rpi5-startup-led-stages.patch">patch to QNX's startup code</a> flashes the light at each boot stage, for boards that show nothing.</p>
+    <div data-viz="pi5"></div>
+    <p><a href="tutorial/07-hardware.html">Tutorial step 7: do it on your own board</a> · <a href="benchmarks.html#pi5">Full Raspberry Pi 5 results</a></p>
+  </section>
 
   <section class="sec reveal" id="evidence">
     <p class="kicker">Evidence</p>
@@ -81,6 +92,9 @@
         <tr><td>Priority inheritance holds 1 ms under load</td><td class="v">0 of 5,000 late</td><td class="m">scripts/run-service.sh priority</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-control-qnx-x86_64-1.log">service-control-qnx-x86_64-1.log</a></td></tr>
         <tr><td>Without inheritance, requests wait</td><td class="v">501 of 5,000 late</td><td class="m">scripts/run-service.sh priority</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-control-qnx-x86_64-1.log">service-control-qnx-x86_64-1.log</a></td></tr>
         <tr><td>MobileNetV2 through <code>/dev/tract</code> on AArch64</td><td class="v">74.4% military uniform</td><td class="m">ARCH=aarch64 scripts/run-service.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-qnx-aarch64.log">service-qnx-aarch64.log</a></td></tr>
+        <tr><td>Inheritance result repeats on a real Raspberry Pi 5</td><td class="v">0 against 501 of 5,000 late</td><td class="m">scripts/build-rpi5-image.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-control-qnx-rpi5-1.log">service-control-qnx-rpi5-1.log</a></td></tr>
+        <tr><td>tract's own tests pass on the Raspberry Pi 5</td><td class="v">5,355 pass · 0 fail</td><td class="m">run on the board</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/tract-tests-qnx-rpi5.log">tract-tests-qnx-rpi5.log</a></td></tr>
+        <tr><td>The boot image runs and reports by itself on the Pi 5</td><td class="v">results file on the card</td><td class="m">scripts/build-rpi5-image.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/auto-run-qnx-rpi5.log">auto-run-qnx-rpi5.log</a></td></tr>
         <tr><td>A late answer drops the pole</td><td class="v">fell in 0.3 to 1.7 s · held 10 s</td><td class="m">scripts/run-balance.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/balance-qnx-x86_64-1.log">balance-qnx-x86_64-1.log</a></td></tr>
       </tbody>
     </table></div>
@@ -186,7 +200,7 @@
       <li data-x86="5,809 pass, 0 fail, 7 ignored upstream" data-arm="5,355 pass, 0 fail, 6 ignored upstream"><i>✓</i><span>tract's own unit tests, run on QNX</span><em></em></li>
       <li data-x86-wait data-x86="Not tried" data-arm="Raspberry Pi 5: same answer, 67 ms"><i>✓</i><span>Run on real hardware (MobileNetV2, <code>/dev/tract</code>, pole demo, unit tests)</span><em></em></li>
     </ul>
-    <p class="honest"><strong>About the numbers.</strong> Unless a table says "Raspberry Pi 5", every timing on this site was measured in a QEMU guest on a cloud VM, not on real hardware. The x86-64 guest uses KVM; the AArch64 guest is fully emulated, so its timings are slow and only show that the port works. The <a href="benchmarks.html#pi5">Raspberry Pi 5 results</a> are from a real board: QNX 8.0 gives the same answers as Linux there and is 1.4 times slower on MobileNetV2, a gap that is not yet explained.</p>
+    <p class="honest"><strong>About the numbers.</strong> Unless a table says "Raspberry Pi 5", every timing on this site was measured in a QEMU guest on a cloud VM, not on real hardware. The x86-64 guest uses KVM; the AArch64 guest is fully emulated, so its timings are slow and only show that the port works. The <a href="benchmarks.html#pi5">Raspberry Pi 5 results</a> are from a real board, where QNX 8.0 gives the same answers as Linux. This site reports timings on QNX only and does not compare speed with other systems.</p>
   </section>
 
   <section class="sec reveal" id="start">
@@ -208,10 +222,10 @@ scripts/check-tutorial.sh    # checks every tutorial step, PASS or FAIL</pre>
   </section>
 </div>
 <footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
-<script src="data/samples.js"></script>
+<script src="data/samples.js?v=36"></script>
 <script src="data/load.js"></script>
 <script src="data/balance.js"></script>
-<script src="viz.js?v=23"></script>
+<script src="viz.js?v=37"></script>
 <script src="site.js?v=24"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Run it on a Raspberry Pi 5 · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=27">
+<link rel="stylesheet" href="../style.css?v=36">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -76,6 +76,7 @@ The jump target is a fixed address just above <code>0x80000</code>. If the firmw
 
 <h2>4. Power on and read the light</h2>
 <p>Put the card in the Pi and connect power. The screen shows the Raspberry Pi firmware's messages and then goes black, which is expected: this image has no display driver. Watch the board's green status light.</p>
+<div data-viz="pi5"></div>
 <div class="table-scroll"><table>
   <thead><tr><th>Green light</th><th>Meaning</th></tr></thead>
   <tbody>
@@ -158,9 +159,9 @@ static void led(int on) {
 </div>
 </div>
 <footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
-<script src="../data/samples.js"></script>
+<script src="../data/samples.js?v=36"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=27"></script>
+<script src="../viz.js?v=37"></script>
 </body>
 </html>

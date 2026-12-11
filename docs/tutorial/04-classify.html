@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classify a picture · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=23">
+<link rel="stylesheet" href="../style.css?v=36">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -98,18 +98,17 @@ let scores = model.run(tvec!(image.into()))?;</pre>
   <thead><tr><th>System</th><th>p50</th><th>p99</th><th>max</th></tr></thead>
   <tbody>
     <tr><td>QNX 8.0 guest (QEMU with KVM)</td><td class="num">85.2 ms</td><td class="num">97.3 ms</td><td class="num">103.0 ms</td></tr>
-    <tr><td>Linux host</td><td class="num">40.5 ms</td><td class="num">45.2 ms</td><td class="num">47.7 ms</td></tr>
   </tbody>
 </table></div>
-<div class="note"><strong>An open question.</strong> The QNX guest is about twice as slow on this model, a bigger gap than on the small model in step 5 (1.4 times). The cause has not been pinned down. Likely candidates are the cost of memory access under two layers of virtualization, or a different choice of SIMD kernel. Treat the QNX figure as an upper bound, not a property of QNX.</div>
+<div class="note"><strong>Read this number with care.</strong> The guest runs under two layers of virtualization, so treat the figure as an upper bound, not a property of QNX. Step 7 measures the same model on a real Raspberry Pi 5.</div>
     <div class="pager"><a href="03-boot.html"><small>Previous</small>Boot QNX in QEMU</a><a class="next" href="05-measure.html"><small>Next · step 5</small>Measure latency and jitter</a></div>
   </main>
 </div>
 </div>
 <footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
-<script src="../data/samples.js"></script>
+<script src="../data/samples.js?v=36"></script>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
-<script src="../viz.js?v=23"></script>
+<script src="../viz.js?v=37"></script>
 </body>
 </html>

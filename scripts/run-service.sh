@@ -8,7 +8,9 @@ cd "$(dirname "$0")/.."
 case "${ARCH:-x86_64}" in aarch64) t=target/aarch64-unknown-qnx/release ;; *) t=target/x86_64-pc-qnx/release ;; esac
 export EXEC_FILES="$t/tractd $t/tract-client"
 if [ "${1:-classify}" = priority ]; then
-  n="${ITERS:-200000}"
+  # 2,000 keeps the whole run well inside run-qemu.sh's 180 s limit: the
+  # default-priority client manages only about 75 requests a second under load.
+  n="${ITERS:-2000}"
   m="${PERIODIC_ITERS:-5000}"
   export RUN_SCRIPT="    tractd --mlock &
     waitfor /dev/tract
