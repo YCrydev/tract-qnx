@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run it on a Raspberry Pi 5 · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=23">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Tutorial · 7 of 7</h4><div class="bar"><i style="width:100%"></i></div><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li class="done"><a href="01-setup.html">Set up the toolchain</a></li>
+    <li class="done"><a href="02-port.html">Build tract for QNX</a></li>
+    <li class="done"><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li class="done"><a href="04-classify.html">Classify a picture</a></li>
+    <li class="done"><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li class="done"><a href="06-service.html">Serve it as /dev/tract</a></li>
+    <li><a href="07-hardware.html" aria-current="page">Run it on a Raspberry Pi 5</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Step 7</p>
+<h1>Run it on a Raspberry Pi 5</h1>
+<p class="lede">Everything so far ran in QEMU. This step puts the same programs on a real board: one boot file that carries tract, the models and the demos, runs them by itself at power-on, and reports through the board's green light. No serial cable and no network are needed.</p>
+
+<h2>What you need</h2>
+<ul>
+  <li>A Raspberry Pi 5, a microSD card and a card reader.</li>
+  <li>From QNX Software Center, two free packages for SDP 8.0: the <strong>Quick Start Target Image for Raspberry Pi 5</strong> (a ready-made card image) and the <strong>BSP for Raspberry Pi 5</strong> (the board support package: the startup code, drivers and the build file for the boot image).</li>
+  <li>The toolchain from <a href="01-setup.html">step 1</a>.</li>
+</ul>
+<p>This page was tested on one board: a Raspberry Pi 5 Model B rev 1.1 with 8 GB, bootloader dated 25 September 2026, with BSP build 738.</p>
+
+<h2>1. Write QNX's image to the card</h2>
+<p>Write the Quick Start image to the microSD card the way QNX's guide describes. Only its first partition matters here. It is a small FAT partition holding the Raspberry Pi firmware files, <code>config.txt</code> and QNX's boot file; your computer can read and write it like a USB stick.</p>
+
+<h2>2. Build a boot file that carries tract</h2>
+<pre>source ~/qnx800/qnxsdp-env.sh
+scripts/build-rpi5-image.sh ~/bsp-rpi5       # the unpacked BSP: the folder with images/ and prebuilt/</pre>
+<pre>built: target/aarch64-unknown-qnx/release/{tract-qnx-bench,tractd,tract-client,balance}
+built: target/rpi5/tract-rpi5.ifs</pre>
+<p>The script cross-compiles for <code>aarch64-unknown-qnx</code>, then takes the BSP's own build file, <code>images/rpi5.build</code>, and makes three changes before handing it to <code>mkifs</code>, the same tool as in <a href="03-boot.html">step 3</a>:</p>
+<ul>
+  <li><strong>The programs and models go inside the image.</strong> QNX unpacks the image into memory at boot, so everything runs from <code>/proc/boot</code> and nothing depends on a QNX file system on the card.</li>
+  <li><strong>The network starts before the SD-card driver</strong>, and the driver starts in the background, so a slow or unreadable card cannot stop the boot. The watchdog is turned off so a long <code>SCHED_FIFO</code> run cannot reset the board.</li>
+  <li><strong>Two small scripts are added.</strong> <code>rpi5/run-tract.sh</code> runs the demos once and saves the output. <code>rpi5/blink.sh</code> shows progress on the green light.</li>
+</ul>
+
+<h2>3. Put it on the card, and fix one line</h2>
+<p>Copy <code>target/rpi5/tract-rpi5.ifs</code> to the FAT partition and edit the last lines of <code>config.txt</code> there:</p>
+<pre>[all]
+cmdline=startup.txt
+enable_uart=1
+kernel=tract-rpi5.ifs       # was kernel=qnx_sdp.ifs
+kernel_address=0x80000      # was 0x8000000
+force_turbo=1               # added: hold the processor at full speed</pre>
+<div class="note"><strong>The line that cost us a day.</strong> QNX's image ships with <code>kernel_address=0x8000000</code>. On our board that gave a black screen, no network and no blinking. The reason is in the first three instructions of every QNX boot file for this board:
+<pre>80000:  adr  x19, 0x80fa0      ; find the image header
+80004:  ldr  w19, [x19, #12]   ; read the startup address (0x83938 here)
+80008:  br   x19               ; jump there</pre>
+The jump target is a fixed address just above <code>0x80000</code>. If the firmware has loaded the file at <code>0x8000000</code> instead, nothing is there. With <code>kernel_address=0x80000</code> the file is loaded where its own first jump expects it.</div>
+<p>After copying, eject the card, plug it back in and compare the copy with the original (<code>cmp</code>, or a checksum). Our reader silently corrupted one 128 KiB block twice; a boot file with a bad block fails in ways that look like anything but a bad copy.</p>
+
+<h2>4. Power on and read the light</h2>
+<p>Put the card in the Pi and connect power. The screen shows the Raspberry Pi firmware's messages and then goes black, which is expected: this image has no display driver. Watch the board's green status light.</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Green light</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>Slow blink, 1 s on and 1 s off</td><td>QNX is up and the demos are running. This lasts about a minute and a half.</td></tr>
+    <tr><td>Rapid flicker</td><td>Finished. The output is in <code>tract-results.txt</code> on the card.</td></tr>
+    <tr><td>Long on, short off</td><td>Finished, but the card could not be written. The output is still in <code>/dev/shmem/tract-results.txt</code> on the board.</td></tr>
+    <tr><td>Steady, never blinks</td><td>QNX did not start. See "If the light never blinks" below.</td></tr>
+  </tbody>
+</table></div>
+<p>The light is the ACT LED, wired to GPIO 9 of the board's always-on GPIO block and lit when the pin is low. The BSP ships a tool for those pins, so the blink is two shell lines:</p>
+<pre>gpio-aon-bcm set 9 op dl     # on
+gpio-aon-bcm set 9 op dh     # off</pre>
+
+<h2>5. Read the results</h2>
+<p>When the light flickers, unplug the Pi, put the card back in your computer and open <code>tract-results.txt</code>:</p>
+<pre>QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+=== MobileNetV2: 200 inferences after 20 warm-up
+top-5:
+   74.4%  [652] n03763968 military uniform
+...
+latency (us):
+  p50      68574.91
+  p99      71586.94
+...
+=== Pole demo through /dev/tract
+--- controller at default priority, CPUs idle
+commands:   2502 in 5.00 s (500 per second)
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+--- controller at default priority, CPUs busy
+commands:   1314 in 5.00 s (263 per second)
+result:     BALANCED for 5 s, largest tilt 5.9 degrees
+--- controller at SCHED_FIFO 50, CPUs busy
+commands:   2501 in 5.00 s (500 per second)
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+=== Priority inheritance and its control: load at SCHED_FIFO 30 on all 4 cores, one request per millisecond
+--- inheriting channel
+round trip over 5000 requests (us): p50 27.41  p99 39.20  p99.9 67.41  max 253.87
+deadline: 1000 us, missed 0 of 5000 (0.00%)
+served at:  priority 50 (last request), 50..50 (all requests)
+--- fixed-priority channel
+round trip over 5000 requests (us): p50 29.93  p99 7355.09  p99.9 7368.39  max 7425.15
+deadline: 1000 us, missed 501 of 5000 (10.02%)
+served at:  priority 10 (last request), 10..10 (all requests)
+=== done</pre>
+<p>Three things to check. The top-1 answer is the same 74.4% military uniform as in <a href="04-classify.html">step 4</a>. The pole stays balanced, and with <code>SCHED_FIFO</code> 50 the controller keeps its 500 commands per second with every core busy. And the inheritance control from <a href="06-service.html">step 6</a> repeats on real hardware: no late requests on the inheriting channel, about one in ten late on the fixed-priority one.</p>
+<p>The Pi has four cores, so the load in the control runs on four threads. With two, as in the QEMU guest, the fixed-priority server simply finds a free core and neither channel is late.</p>
+<p>If the board is on Ethernet, the image also asks for an address by DHCP, and the BSP's usual services are running.</p>
+
+<h2>If the light never blinks</h2>
+<p>A steady light means the shell scripts never ran, and without a serial cable there is nothing to read. The way out is to make QNX's first code talk through the same light. The BSP includes the source of the startup program, the code that runs before the kernel, and <code>patches/bsp-rpi5-startup-led-stages.patch</code> adds a counted flash after each stage of it:</p>
+<pre>cd ~/bsp-rpi5
+patch --binary -p1 &lt; ~/tract-qnx/patches/bsp-rpi5-startup-led-stages.patch
+cp -rf prebuilt/* install/
+make -C src/hardware/startup</pre>
+<p>Then put the rebuilt <code>startup-bcm2712-rpi5</code> (in <code>src/hardware/startup/boards/bcm/bcm2712/rpi5/aarch64/le/</code>) ahead of the prebuilt one in <code>MKIFS_PATH</code> and rebuild the image. Before the kernel there is no driver, no timer service and no shell, so the patch writes the GPIO register directly and waits by reading the processor's own counter:</p>
+<pre>#define GIO_AON 0x107d517c00UL          /* always-on GPIO block */
+static void led(int on) {
+    volatile uint32_t *data = (volatile uint32_t *)(GIO_AON + 0x04UL);
+    /* GPIO 9, lit when low */
+    if (on) *data &amp;= ~(1U &lt;&lt; 9); else *data |= (1U &lt;&lt; 9);
+}</pre>
+<div class="table-scroll"><table>
+  <thead><tr><th>Flashes in the last group you see</th><th>Startup got as far as</th></tr></thead>
+  <tbody>
+    <tr><td>none</td><td>Nothing ran. The firmware did not start the image: check <code>kernel=</code> and <code>kernel_address=</code>.</td></tr>
+    <tr><td>1</td><td>Entered <code>main</code></td></tr>
+    <tr><td>2</td><td>Read the memory layout from the firmware</td></tr>
+    <tr><td>3</td><td>Started the other processor cores</td></tr>
+    <tr><td>4</td><td>Set up interrupts, the clock and the hardware list</td></tr>
+    <tr><td>5</td><td>Loaded the kernel; startup is done</td></tr>
+  </tbody>
+</table></div>
+<p>On our board the answer was "none", which pointed away from QNX and at how the file was loaded, and from there to the one line in <code>config.txt</code>. After the fix it counted to five and the slow blink followed.</p>
+<p>If you do have a serial adapter: QNX's console on this board is the Pi 5's dedicated three-pin debug connector between the two HDMI sockets, not pins 8 and 10 of the 40-pin header.</p>
+
+<div class="note"><strong>Limits.</strong> Tested on one board and one BSP build. The script stops with a message if a later BSP's <code>rpi5.build</code> no longer has the lines it edits. The board runs warm, about 70 °C, because <code>force_turbo=1</code> holds the processor at full speed; give it open air. Measured results from this board, and the 1.4 times gap to Linux on MobileNetV2 that is not yet explained, are on the <a href="../benchmarks.html#pi5">benchmarks page</a>.</div>
+    <div class="pager"><a href="06-service.html"><small>Previous</small>Serve it as /dev/tract</a><span></span></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=23"></script>
+</body>
+</html>

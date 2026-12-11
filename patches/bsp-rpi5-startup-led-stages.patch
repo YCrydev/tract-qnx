@@ -1,0 +1,76 @@
+--- a/src/hardware/startup/boards/bcm/bcm2712/main.c
++++ b/src/hardware/startup/boards/bcm/bcm2712/main.c
+@@ -92,6 +92,8 @@
+     }
+ }
+ 
++extern void led_stage(unsigned n);
++
+ int main(const int argc, char ** const argv)
+ {
+     int opt;
+@@ -120,6 +122,7 @@
+     };
+ 
+     add_callout_array(callouts, sizeof callouts);
++    led_stage(1);
+ 
+     /* Initialize the default debug interface for now. */
+     select_debug(&debug_devices[0], sizeof(debug_devices[0]));
+@@ -157,6 +160,7 @@
+     timer_freq = 0;
+ 
+     bcm2712_init_raminfo();
++    led_stage(2);
+ 
+     /*
+      * Remove RAM used by modules in the image
+@@ -176,6 +180,7 @@
+     hypervisor_init(0);
+ 
+     init_smp();
++    led_stage(3);
+ 
+     if (debug_flag > 3) {
+         uint32_t i;
+@@ -220,6 +225,7 @@
+     init_cpuinfo();
+ 
+     init_hwinfo();
++    led_stage(4);
+ 
+     board_rev = get_board_revision();
+     add_typed_string(_CS_MACHINE, get_board_name(board_rev));
+@@ -233,6 +239,7 @@
+      * before transferring control to the next program.
+      */
+     init_system_private();
++    led_stage(5);
+ 
+     print_syspage();
+ 
+--- /dev/null
++++ b/src/hardware/startup/boards/bcm/bcm2712/led_stage.c
+@@ -0,0 +1,22 @@
++/* tract-qnx bring-up aid: report startup progress on the Pi 5 ACT LED
++ * (AON GPIO 9, active low) because no serial console is available. */
++#include <stdint.h>
++#define GIO_AON 0x107d517c00UL
++static inline uint64_t cnt(void) { uint64_t v; __asm__ volatile("mrs %0, cntpct_el0" : "=r"(v)); return v; }
++static void dly(unsigned ms) {
++    uint64_t f; __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(f));
++    if (f < 1000000UL || f > 1000000000UL) f = 54000000UL;
++    const uint64_t end = cnt() + (f / 1000UL) * ms;
++    while (cnt() < end) { }
++}
++static void led(int on) {
++    volatile uint32_t * const data = (volatile uint32_t *)(GIO_AON + 0x04UL);
++    volatile uint32_t * const dir  = (volatile uint32_t *)(GIO_AON + 0x08UL);
++    *dir &= ~(1U << 9);
++    if (on) *data &= ~(1U << 9); else *data |= (1U << 9);
++}
++void led_stage(unsigned n) {
++    led(0); dly(1500);
++    for (unsigned i = 0; i < n; i++) { led(1); dly(300); led(0); dly(300); }
++    dly(1200);
++}

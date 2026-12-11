@@ -19,7 +19,7 @@
 </div></header>
 <div class="wrap">
 <div class="layout">
-  <aside class="side"><h4>Tutorial · 0 of 6</h4><div class="bar"><i style="width:0%"></i></div><ol start="0">
+  <aside class="side"><h4>Tutorial · 0 of 7</h4><div class="bar"><i style="width:0%"></i></div><ol start="0">
     <li><a href="index.html" aria-current="page">Overview</a></li>
     <li><a href="01-setup.html">Set up the toolchain</a></li>
     <li><a href="02-port.html">Build tract for QNX</a></li>
@@ -27,11 +27,12 @@
     <li><a href="04-classify.html">Classify a picture</a></li>
     <li><a href="05-measure.html">Measure latency and jitter</a></li>
     <li><a href="06-service.html">Serve it as /dev/tract</a></li>
+    <li><a href="07-hardware.html">Run it on a Raspberry Pi 5</a></li>
   </ol></aside>
   <main>
 <p class="eyebrow">Tutorial</p>
 <h1>Run a neural network on QNX 8.0, in pure Rust</h1>
-<p class="lede">Six steps from an empty Linux machine to an image classifier running on QNX 8.0, with its latency and jitter measured. No C++ runtime, no Python on the target.</p>
+<p class="lede">Seven steps from an empty Linux machine to an image classifier running on QNX 8.0, with its latency and jitter measured, first in QEMU and then on a real Raspberry Pi 5. No C++ runtime, no Python on the target.</p>
 
 <div data-viz="net3d" data-assets="../"></div>
 
@@ -56,6 +57,7 @@
   <a class="card" href="04-classify.html"><span class="n">Step 4</span><h3>Classify a picture</h3><p>Load MobileNetV2 on QNX and check the answer matches the host.</p></a>
   <a class="card" href="05-measure.html"><span class="n">Step 5</span><h3>Measure latency and jitter</h3><p>Real-time priority, locked memory, and reading 10,000 samples.</p></a>
   <a class="card" href="06-service.html"><span class="n">Step 6</span><h3>Serve it as /dev/tract</h3><p>A resource manager other programs call, served at the caller's priority.</p></a>
+  <a class="card" href="07-hardware.html"><span class="n">Step 7</span><h3>Run it on a Raspberry Pi 5</h3><p>One boot file, one line of <code>config.txt</code>, and a status light you can read without a serial cable.</p></a>
 </div>
 <h2>Check your work at any point</h2>
 <p>One script runs every step of this tutorial and compares the result with what the pages show. It prints PASS or FAIL per step and takes under a minute once things are built.</p>

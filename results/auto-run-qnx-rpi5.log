@@ -1,0 +1,86 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171): tract-results.txt as written to the SD card by the image from scripts/build-rpi5-image.sh
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+Mailbox does not return valid length
+00d04171 00000000 
+0 65307 
+=== MobileNetV2: 200 inferences after 20 warm-up
+image:   grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   200 (after 20 warmup)
+latency (us):
+  min      64434.87
+  p50      68574.91
+  p99      71586.94
+  p99.9    73165.37
+  max      73165.37
+  mean     68378.01
+jitter (us):
+  stddev    1637.32
+  max-min   8730.50
+=== Pole demo through /dev/tract
+tractd: memory locked
+tractd: serving /proc/boot/balance-policy.onnx at /dev/tract (4 floats in, 1 floats out), priority-inheriting channel
+--- controller at default priority, CPUs idle
+controller: priority 10, 0 busy threads in the background
+commands:   2502 in 5.00 s (500 per second)
+answer time (us): p50 13.7  p99 25.3  max 155.0
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+--- controller at default priority, CPUs busy
+controller: priority 10, 4 busy threads in the background
+commands:   1314 in 5.00 s (263 per second)
+answer time (us): p50 3999.8  p99 8000.1  max 8000.7
+result:     BALANCED for 5 s, largest tilt 5.9 degrees
+--- controller at SCHED_FIFO 50, CPUs busy
+controller: priority 50, 4 busy threads in the background
+commands:   2501 in 5.00 s (500 per second)
+answer time (us): p50 13.9  p99 24.5  max 62.9
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+model:      /proc/boot/balance-policy.onnx
+channel:    inherits the client's priority
+requests:   6317
+inference:  last 11.28 us, worst 140.59 us
+served at:  priority 50 (last request), 10..50 (all requests)
+            priority 10: 3816 requests
+            priority 50: 2501 requests
+=== Priority inheritance and its control: load at SCHED_FIFO 30 on all 4 cores, one request per millisecond
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract (64 floats in, 16 floats out), priority-inheriting channel
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract-fixed (64 floats in, 16 floats out), fixed-priority channel
+--- inheriting channel
+client:  priority 50, 4 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 27.41  p99 39.20  p99.9 67.41  max 253.87
+requests: 5000 in 5.00 s (1000 per second)
+deadline: 1000 us, missed 0 of 5000 (0.00%)
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   5000
+inference:  last 26.30 us, worst 234.09 us
+served at:  priority 50 (last request), 50..50 (all requests)
+            priority 50: 5000 requests
+--- fixed-priority channel
+client:  priority 50, 4 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract-fixed: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 29.93  p99 7355.09  p99.9 7368.39  max 7425.15
+requests: 5000 in 5.01 s (999 per second)
+deadline: 1000 us, missed 501 of 5000 (10.02%)
+model:      synthetic-mlp-64x256x256x16
+channel:    fixed priority (control: no inheritance)
+requests:   5000
+inference:  last 25.46 us, worst 171.28 us
+served at:  priority 10 (last request), 10..10 (all requests)
+            priority 10: 5000 requests
+slay: proc/boot/tractd 1253404 on (tty not known)
+slay: proc/boot/tractd 1265693 on (tty not known)
+0 74100 
+=== done

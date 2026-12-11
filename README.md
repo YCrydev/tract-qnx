@@ -304,6 +304,16 @@ Logs: `results/{mobilenet,balance,service,probe}-qnx-rpi5.log`,
 `results/service-control-qnx-rpi5-{1,2,3}.log` and
 `results/mobilenet-linux-rpi5.log` (`scripts/linux-baseline.sh`).
 
+**Reproduce it.** `scripts/build-rpi5-image.sh /path/to/bsp` builds one boot
+file from QNX's Raspberry Pi 5 BSP with tract, the models and the demos
+inside. At power-on it runs MobileNetV2, the pole demo and the inheritance
+control, saves the output to `tract-results.txt` on the card, and reports
+progress on the board's green light, so no serial cable or network is needed
+(`results/auto-run-qnx-rpi5.log` is one such file). Tutorial step 7,
+`docs/tutorial/07-hardware.html`, walks through it, including a patch that
+makes QNX's startup code flash the light at each stage
+(`patches/bsp-rpi5-startup-led-stages.patch`) for boards that show nothing.
+
 **Booting QNX 8.0 on this Pi 5.** The `config.txt` in QNX's Raspberry Pi 5
 image sets `kernel_address=0x8000000`, but the first instructions of the
 boot image jump to a fixed address near `0x80000`. On this board (bootloader
