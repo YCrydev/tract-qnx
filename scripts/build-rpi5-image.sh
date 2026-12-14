@@ -72,6 +72,7 @@ res.append(f'''
 [perms=0755] balance={rel}/balance
 [perms=0755] tractd={rel}/tractd
 [perms=0755] tract-client={rel}/tract-client
+[perms=0755] tract-profile={rel}/tract-profile
 mobilenetv2-7.onnx={repo}/models/mobilenetv2-7.onnx
 synset.txt={repo}/models/synset.txt
 grace_hopper_224.ppm={repo}/assets/grace_hopper_224.ppm

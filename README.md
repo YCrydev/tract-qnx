@@ -46,6 +46,12 @@ Raspberry Pi 5 ([results](#on-real-hardware-raspberry-pi-5)).
 The patched crates live in `third_party/` and are wired in through
 `[patch.crates-io]` in `Cargo.toml`.
 
+Sent upstream (all open, none reviewed yet):
+
+- [qnx-ports/build-files#381](https://github.com/qnx-ports/build-files/pull/381): adds tract to the QNX ports collection.
+- [sonos/tract#3850](https://github.com/sonos/tract/issues/3850): reports the port and the silent missing-kernels failure to the tract maintainers.
+- [dtolnay/inventory#94](https://github.com/dtolnay/inventory/pull/94): the one-line `inventory` fix. Another hackathon project, [Iceport](https://github.com/GelidGeorge/qnx-iceport#the-patches) (iceoryx2 on QNX 8.0), already applies it and credits this pull request: without it their test executables ran 0 tests on QNX.
+
 Note: current Rust nightlies name the QNX 8.0 targets `x86_64-pc-qnx` and
 `aarch64-unknown-qnx` with `target_os = "qnx"`. Older nightlies used
 `*-nto-qnx800` and `target_os = "nto"`. The toolchain is pinned in

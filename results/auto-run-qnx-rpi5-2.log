@@ -1,0 +1,128 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), unattended run at power-on, 14 December 2026
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+board revision: 00d04171 00000000 
+temperature (millidegrees C): 0 43325 
+=== MobileNetV2: 200 inferences after 20 warm-up
+image:   grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   200 (after 20 warmup)
+latency (us):
+  min      64395.72
+  p50      67985.33
+  p99      71235.09
+  p99.9    72029.33
+  max      72029.33
+  mean     67916.70
+jitter (us):
+  stddev    1389.78
+  max-min   7633.61
+=== Pole demo through /dev/tract
+tractd: memory locked
+tractd: serving /proc/boot/balance-policy.onnx at /dev/tract (4 floats in, 1 floats out), priority-inheriting channel
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)
+--- controller at default priority, CPUs idle
+controller: priority 10, 0 busy threads in the background
+commands:   2502 in 5.00 s (500 per second)
+answer time (us): p50 13.9  p99 24.9  max 139.2
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+--- controller at default priority, CPUs busy
+controller: priority 10, 4 busy threads in the background
+commands:   1279 in 5.00 s (256 per second)
+answer time (us): p50 3999.6  p99 8000.2  max 11999.8
+result:     BALANCED for 5 s, largest tilt 8.7 degrees
+--- controller at SCHED_FIFO 50, CPUs busy
+controller: priority 50, 4 busy threads in the background
+commands:   2501 in 5.00 s (500 per second)
+answer time (us): p50 16.9  p99 24.5  max 47.3
+result:     BALANCED for 5 s, largest tilt 1.1 degrees
+model:      /proc/boot/balance-policy.onnx
+channel:    inherits the client's priority
+requests:   6282
+inference:  last 11.57 us, worst 123.33 us
+served at:  priority 50 (last request), 10..50 (all requests)
+            priority 10: 3781 requests
+            priority 50: 2501 requests
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+=== Priority inheritance and its control: load at SCHED_FIFO 30 on all 4 cores, one request per millisecond
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract (64 floats in, 16 floats out), priority-inheriting channel
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract-fixed (64 floats in, 16 floats out), fixed-priority channel
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)
+--- inheriting channel
+client:  priority 50, 4 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 27.46  p99 38.19  p99.9 67.00  max 215.89
+requests: 5000 in 5.00 s (1000 per second)
+deadline: 1000 us, missed 0 of 5000 (0.00%)
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   5000
+inference:  last 24.93 us, worst 202.00 us
+served at:  priority 50 (last request), 50..50 (all requests)
+            priority 50: 5000 requests
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+--- fixed-priority channel
+client:  priority 50, 4 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract-fixed: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 29.67  p99 7095.56  p99.9 7113.22  max 7167.94
+requests: 5000 in 5.01 s (999 per second)
+deadline: 1000 us, missed 501 of 5000 (10.02%)
+model:      synthetic-mlp-64x256x256x16
+channel:    fixed priority (control: no inheritance)
+requests:   5000
+inference:  last 25.17 us, worst 234.13 us
+served at:  priority 10 (last request), 10..10 (all requests)
+            priority 10: 5000 requests
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+=== MobileNetV2 per-operator profile (tract's own profiler, one thread)
+model:   mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   200 (after 20 warmup), one thread
+Most time consuming operations             CPU              
+ * OptMatMul               37 nodes:  39.416 ms/i 59.3%  
+ * DepthWiseConv           17 nodes:  11.352 ms/i 17.1%  
+ * OptMatMulPack           36 nodes:   9.265 ms/i 13.9%  
+ * OptBinChain(Mul+Add+Max)  17 nodes:   6.012 ms/i  9.1%  
+ * OptMaxByScalar           1 nodes:   0.316 ms/i  0.5%  
+ * IntoShape               37 nodes:   0.038 ms/i  0.1%  
+ * Reduce<Mean>             1 nodes:   0.030 ms/i  0.0%  
+ * LazyIm2col               1 nodes:   0.001 ms/i  0.0%  
+ * Source                   1 nodes:   0.000 ms/i  0.0%  
+By prefix
+  2.106 ms/i  3.2%    mobilenetv20_features_conv0_fwd
+  2.019 ms/i  3.0%    mobilenetv20_features_linearbottleneck0_conv0_fwd
+  1.532 ms/i  2.3%    mobilenetv20_features_linearbottleneck0_conv2_fwd
+  1.820 ms/i  2.7%    mobilenetv20_features_linearbottleneck0_relu0_fwd
+  1.558 ms/i  2.3%    mobilenetv20_features_linearbottleneck0_relu1_fwd
+  1.551 ms/i  2.3%    mobilenetv20_features_linearbottleneck10_relu0_fwd
+  0.783 ms/i  1.2%    mobilenetv20_features_linearbottleneck11_relu0_fwd
+  0.771 ms/i  1.2%    mobilenetv20_features_linearbottleneck12_relu0_fwd
+  0.773 ms/i  1.2%    mobilenetv20_features_linearbottleneck13_relu0_fwd
+  0.946 ms/i  1.4%    mobilenetv20_features_linearbottleneck1_conv2_fwd
+  5.385 ms/i  8.1%    mobilenetv20_features_linearbottleneck1_relu0_fwd
+  1.471 ms/i  2.2%    mobilenetv20_features_linearbottleneck2_conv2_fwd
+  1.563 ms/i  2.4%    mobilenetv20_features_linearbottleneck2_relu0_fwd
+  1.083 ms/i  1.6%    mobilenetv20_features_linearbottleneck2_relu1_fwd
+  1.476 ms/i  2.2%    mobilenetv20_features_linearbottleneck3_relu0_fwd
+  1.536 ms/i  2.3%    mobilenetv20_features_linearbottleneck7_relu0_fwd
+  1.548 ms/i  2.3%    mobilenetv20_features_linearbottleneck8_relu0_fwd
+  1.560 ms/i  2.3%    mobilenetv20_features_linearbottleneck9_relu0_fwd
+  1.430 ms/i  2.2%    mobilenetv20_features_relu1_fwd
+  0.755 ms/i  1.1%    mobilenetv20_output_pred_fwd
+Not accounted by ops:   0.227 ms/i  0.3%
+Entire network performance: 66.657 ms/i
+temperature (millidegrees C): 0 55965 
+=== done

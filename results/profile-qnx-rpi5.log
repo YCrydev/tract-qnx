@@ -1,0 +1,37 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), unattended run at power-on, 14 December 2026
+=== MobileNetV2 per-operator profile (tract's own profiler, one thread)
+model:   mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   200 (after 20 warmup), one thread
+Most time consuming operations             CPU              
+ * OptMatMul               37 nodes:  39.416 ms/i 59.3%  
+ * DepthWiseConv           17 nodes:  11.352 ms/i 17.1%  
+ * OptMatMulPack           36 nodes:   9.265 ms/i 13.9%  
+ * OptBinChain(Mul+Add+Max)  17 nodes:   6.012 ms/i  9.1%  
+ * OptMaxByScalar           1 nodes:   0.316 ms/i  0.5%  
+ * IntoShape               37 nodes:   0.038 ms/i  0.1%  
+ * Reduce<Mean>             1 nodes:   0.030 ms/i  0.0%  
+ * LazyIm2col               1 nodes:   0.001 ms/i  0.0%  
+ * Source                   1 nodes:   0.000 ms/i  0.0%  
+By prefix
+  2.106 ms/i  3.2%    mobilenetv20_features_conv0_fwd
+  2.019 ms/i  3.0%    mobilenetv20_features_linearbottleneck0_conv0_fwd
+  1.532 ms/i  2.3%    mobilenetv20_features_linearbottleneck0_conv2_fwd
+  1.820 ms/i  2.7%    mobilenetv20_features_linearbottleneck0_relu0_fwd
+  1.558 ms/i  2.3%    mobilenetv20_features_linearbottleneck0_relu1_fwd
+  1.551 ms/i  2.3%    mobilenetv20_features_linearbottleneck10_relu0_fwd
+  0.783 ms/i  1.2%    mobilenetv20_features_linearbottleneck11_relu0_fwd
+  0.771 ms/i  1.2%    mobilenetv20_features_linearbottleneck12_relu0_fwd
+  0.773 ms/i  1.2%    mobilenetv20_features_linearbottleneck13_relu0_fwd
+  0.946 ms/i  1.4%    mobilenetv20_features_linearbottleneck1_conv2_fwd
+  5.385 ms/i  8.1%    mobilenetv20_features_linearbottleneck1_relu0_fwd
+  1.471 ms/i  2.2%    mobilenetv20_features_linearbottleneck2_conv2_fwd
+  1.563 ms/i  2.4%    mobilenetv20_features_linearbottleneck2_relu0_fwd
+  1.083 ms/i  1.6%    mobilenetv20_features_linearbottleneck2_relu1_fwd
+  1.476 ms/i  2.2%    mobilenetv20_features_linearbottleneck3_relu0_fwd
+  1.536 ms/i  2.3%    mobilenetv20_features_linearbottleneck7_relu0_fwd
+  1.548 ms/i  2.3%    mobilenetv20_features_linearbottleneck8_relu0_fwd
+  1.560 ms/i  2.3%    mobilenetv20_features_linearbottleneck9_relu0_fwd
+  1.430 ms/i  2.2%    mobilenetv20_features_relu1_fwd
+  0.755 ms/i  1.1%    mobilenetv20_output_pred_fwd
+Not accounted by ops:   0.227 ms/i  0.3%
+Entire network performance: 66.657 ms/i

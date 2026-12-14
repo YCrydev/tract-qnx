@@ -1,0 +1,10 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), unattended run at power-on, 14 December 2026
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Operation not permitted)
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked

@@ -36,6 +36,8 @@ echo "--- fixed-priority channel"
 tract-client --dev /dev/tract-fixed --iters 5000 --period 1000 --deadline 1000 --fifo 50 --hog 4 --hog-fifo 30
 cat /dev/tract-fixed-info
 slay -f tractd >/dev/null 2>&1
+echo "=== MobileNetV2 per-operator profile (tract's own profiler, one thread)"
+tract-profile --model mobilenetv2-7.onnx --iters 200 --warmup 20
 echo "temperature (millidegrees C): $(mbox-bcm temperature)"
 echo "=== done"
 ) > $R 2>&1
