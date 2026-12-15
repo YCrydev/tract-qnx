@@ -147,6 +147,22 @@ check("middle of three medians for 1, 2, 3 and 4 threads, ms",
 check("runs that name the photo correctly",
       sum("74.4%" in l and "military uniform" in l for l in lines), 12, "threads-qnx-rpi5.log")
 
+print("\nPole demo with and without priority inheritance, Raspberry Pi 5")
+for name, want in (("pole-inheritance-qnx-rpi5.log", [0.11, 44.7, 3, 3]),
+                   ("pole-inheritance-light-qnx-rpi5.log", [0.10, 7.9, 3, 0])):
+    wait, up, fell, dev = {}, 0, 0, None
+    for l in read(name):
+        m = re.match(r"--- run \d, (\S+)", l)
+        if m:
+            dev = m.group(1)
+        m = re.search(r"answer time .* max ([\d.]+)", l)
+        if m:
+            wait[dev] = max(wait.get(dev, 0), float(m.group(1)) / 1000)
+        up += dev == "/dev/tract" and "BALANCED" in l
+        fell += dev == "/dev/tract-fixed" and "FELL" in l
+    check("longest wait with and without it (ms), runs balanced with it, runs fallen without it",
+          [round(wait["/dev/tract"], 2), round(wait["/dev/tract-fixed"], 1), up, fell], want, name)
+
 print("\ntractd under a QNX security policy, Raspberry Pi 5")
 lines = read("service-secpol-qnx-rpi5.log")
 

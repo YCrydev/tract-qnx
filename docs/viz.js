@@ -452,7 +452,7 @@
   // ----------------------------------------------------------------- studio
   // Shared 3D stage for the machine models: lights, soft shadows, a floor
   // that catches them, drag-to-orbit, and a few materials.
-  function studio(stage, wrap) {
+  function studio(stage, wrap, opt) {
     const T3 = window.THREE;
     let renderer;
     try { renderer = new T3.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { stage.textContent = "3D view needs WebGL."; return null; }
@@ -496,7 +496,7 @@
     el3.addEventListener("pointermove", (e) => { if (drag) { az = drag[2] - (e.clientX - drag[0]) * 0.008; elv = Math.max(0.08, Math.min(1.3, drag[3] + (e.clientY - drag[1]) * 0.006)); } });
     el3.addEventListener("pointerup", () => (drag = null));
     function fit() {
-      const w = stage.clientWidth, h = Math.max(280, Math.min(420, w * 0.72));
+      const w = stage.clientWidth, h = opt && opt.tall ? stage.clientHeight : Math.max(280, Math.min(420, w * 0.72));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(w, h, false); el3.style.width = "100%"; el3.style.height = h + "px";
       cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -779,6 +779,77 @@
         if (isBelt) beltFrame(dt); else motorFrame(dt);
       });
     }).catch(() => { stage.textContent = "3D view could not load."; });
+  }
+
+  // ------------------------------------------------------------------- duel
+  // The opening scene. Replay of a run recorded on the Raspberry Pi 5
+  // (results/pole-inheritance-qnx-rpi5.log): same controller, same network,
+  // same load on all four cores. Only priority inheritance differs.
+  function duel(root) {
+    const D = window.TRACT_DUEL;
+    if (!D) return;
+    const stage = root.querySelector(".duel-stage"), cards = [...root.querySelectorAll(".duel-card")];
+    const again = root.querySelector(".duel-again"), clock = root.querySelector(".duel-clock b");
+    const END = 2.6, SLOW = 0.1, SLOW_UNTIL = 0.16;
+    loadThree().then(() => {
+      const st = studio(stage, root, { tall: true }); if (!st) return;
+      root.classList.add("live");
+      const { T3, scene, M, C, G, add } = st;
+      const narrow = () => stage.clientWidth < 620;
+      const U = 25, ok = new T3.Color("#4fd08b").convertSRGBToLinear(), bad = new T3.Color("#ff5a3c").convertSRGBToLinear();
+      const robots = [D.on, D.off].map((run, i) => {
+        const g = new T3.Group(); scene.add(g);
+        const halo = M.glow(ok, 0.9), ring = new T3.Mesh(new T3.TorusGeometry(1.02, 0.018, 12, 90), halo);
+        add(new T3.CylinderGeometry(1.0, 1.06, 0.1, 72), M.dark, g, 0, 0.05, 0);
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.105; g.add(ring);
+        const lamp = new T3.PointLight(ok, 0.9, 3.2, 2); lamp.position.set(0, 0.5, 0.9); g.add(lamp);
+        // the robot: two wheels, a body, a face and a pole on its head
+        const bot = new T3.Group(); bot.position.y = 0.1; g.add(bot);
+        const shell = M.paint(0xe9edf0), face = M.paint(0x11161b);
+        const body = add(G.box(0.5, 0.34, 0.36), shell, bot, 0, 0.35, 0);
+        add(G.cylZ(0.17, 0.37, 40), shell, bot, -0.25, 0.35, 0); add(G.cylZ(0.17, 0.37, 40), shell, bot, 0.25, 0.35, 0);
+        add(G.box(0.5, 0.2, 0.02), face, bot, 0, 0.36, 0.186);
+        const eyeM = M.glow(ok, 1.3);
+        const eyes = [-0.12, 0.12].map((x) => { const e = add(new T3.SphereGeometry(0.042, 20, 14), eyeM, bot, x, 0.37, 0.19); e.castShadow = false; return e; });
+        const wheels = [-0.2, 0.2].map((x) => { const w = new T3.Group(); w.position.set(x, 0.14, 0); bot.add(w); add(G.cylZ(0.14, 0.44, 36), M.rubber, w); add(G.cylZ(0.07, 0.46, 24), M.steel, w); add(G.box(0.02, 0.2, 0.465), M.steel, w); return w; });
+        add(G.cylZ(0.045, 0.2, 24), M.steel, bot, 0, 0.55, 0);
+        const pole = new T3.Group(); pole.position.y = 0.55; bot.add(pole);
+        const rod = G.cyl(0.026, 0.02, 0.95, 18); rod.translate(0, 0.475, 0); add(rod, M.steel, pole);
+        const tip = add(new T3.SphereGeometry(0.085, 28, 20), M.glow(C.orange, 0.7), pole, 0, 0.98, 0);
+        return { g, bot, body, pole, tip, eyes, eyeM, halo, lamp, wheels, run, i, down: false };
+      });
+      const place = () => {
+        const n = narrow(), dx = n ? 1.08 : 1.75;
+        robots.forEach((r, i) => r.g.position.set(i ? dx : -dx, 0, 0));
+        st.setView(n ? [0, 1.45, 6.5] : [0, 1.25, 4.75], [0, 0.72, 0]);
+      };
+      place(); addEventListener("resize", place);
+      let t = 0, hold = 0;
+      const restart = () => { t = 0; hold = 0; robots.forEach((r) => { r.set = false; }); };
+      again.onclick = restart;
+      if (reduced) t = END;
+      st.start((dt) => {
+        t = Math.min(END, t + dt * (t < SLOW_UNTIL ? SLOW : 1));
+        if (t >= END) { hold += dt; if (hold > 3.2 && !reduced) restart(); }
+        clock.textContent = t.toFixed(2) + " s";
+        robots.forEach((r) => {
+          const rows = r.run.rows, f = Math.min(t * 200, rows.length - 1), a = rows[Math.floor(f)], b = rows[Math.min(Math.floor(f) + 1, rows.length - 1)], k = f - Math.floor(f);
+          const past = r.run.fell != null && t > (rows.length - 1) / 200;
+          // After the recording stops at 86 degrees the pole is laid down the rest of the way.
+          const th = past ? Math.sign(a[1]) * Math.min(1.72, Math.abs(rows[rows.length - 1][1]) + (t - (rows.length - 1) / 200) * 5) : a[1] + (b[1] - a[1]) * k;
+          const x = Math.max(-0.4, Math.min(0.4, (a[0] + (b[0] - a[0]) * k) * U));
+          r.bot.position.x = x; r.pole.rotation.z = -th; r.wheels.forEach((w) => (w.rotation.z = -x / 0.14));
+          const down = r.run.fell != null && t >= r.run.fell;
+          if (down !== r.down || !r.set) {
+            r.set = true; r.down = down; const c = down ? bad : ok;
+            [r.halo, r.eyeM].forEach((m) => { m.color.copy(c); m.emissive.copy(c); }); r.lamp.color.copy(c);
+            r.eyes.forEach((e) => (e.scale.y = down ? 0.25 : 1));
+            cards[r.i].classList.toggle("down", down);
+            cards[r.i].querySelector("em").textContent = down ? `Fell after ${r.run.fell.toFixed(2)}\u00a0s` : r.run.fell != null ? "Waiting for an answer" : "Balancing";
+          }
+        });
+      });
+    }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- balance
@@ -1152,6 +1223,6 @@
     }).catch(() => { stage.textContent = "3D view could not load."; });
   }
 
-  const MOUNT = { pipeline, bug, boot, latency, samples, net3d, robot, machines, balance, tests, loadaddr, pi5 };
+  const MOUNT = { pipeline, bug, boot, latency, samples, net3d, robot, machines, balance, duel, tests, loadaddr, pi5 };
   document.querySelectorAll("[data-viz]").forEach((n) => MOUNT[n.dataset.viz] && MOUNT[n.dataset.viz](n));
 })();

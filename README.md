@@ -357,6 +357,24 @@ commands but does not drop the pole, unlike on the two-CPU QEMU guest. With
 `SCHED_FIFO` 50, `/dev/tract-info` shows the server answering at priority 50
 and the loop is as good as on an idle machine.
 
+**The pole falls without priority inheritance.** The controller always runs at
+`SCHED_FIFO` 50; four threads at `SCHED_FIFO` 30 hold all four cores. Only the
+server's channel differs: one inherits the client's priority, the other stays at
+priority 10. Ten seconds per run, three runs per row
+([`rpi5/pole-demo.sh`](rpi5/pole-demo.sh)):
+
+| Load, busy time | Channel | Longest wait for an answer | Result |
+|---|---|---|---|
+| 45 of every 50 ms | inherits | 0.11 ms | balanced in 3 of 3 runs, 1.1 degrees |
+| 45 of every 50 ms | fixed priority | 44.7 ms | fell in 3 of 3 runs, after 0.10 to 0.16 s |
+| 8 of every 10 ms | inherits | 0.10 ms | balanced in 3 of 3 runs, 1.2 degrees |
+| 8 of every 10 ms | fixed priority | 7.9 ms | balanced in 3 of 3 runs, 4.4 degrees |
+
+So the lighter load makes the loop worse but does not drop the pole; the heavy
+one does. Logs: [`pole-inheritance-qnx-rpi5.log`](results/pole-inheritance-qnx-rpi5.log),
+[`pole-inheritance-light-qnx-rpi5.log`](results/pole-inheritance-light-qnx-rpi5.log).
+The opening scene of the website replays run 1 of the heavy load.
+
 **MobileNetV2 behind `/dev/tract`**: 20 requests, same answer, round trip
 p50 69.3 ms.
 

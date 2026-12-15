@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tract-qnx: Rust ML inference on QNX 8.0</title>
+<title>tract-qnx: neural networks that answer on time, on QNX 8.0</title>
 <meta name="description" content="A port of the pure-Rust ONNX inference engine tract to QNX 8.0, with a latency and jitter benchmark and a step-by-step Rust on QNX tutorial.">
 <meta name="theme-color" content="#0d0f13">
 <meta property="og:type" content="website">
@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://ycrydev.github.io/tract-qnx/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=43">
 </head>
 <body class="home">
 <div class="progress" aria-hidden="true"></div>
@@ -44,32 +44,27 @@
 </header>
 
 <div class="wrap">
-  <section class="hero">
-    <div class="hero-text">
-      <p class="eyebrow">QNX 8.0 · runs on a real Raspberry Pi 5 · pure Rust</p>
-      <h1>Neural networks on QNX 8.0, with <em>no C++ runtime</em>.</h1>
-      <p class="lede">tract-qnx ports <a href="https://github.com/sonos/tract">tract</a>, Sonos's pure-Rust ONNX engine, to the QNX real-time OS. Any program gets an answer by writing to <code>/dev/tract</code>, at its own priority. Measured on a real <a href="#pi">Raspberry&nbsp;Pi&nbsp;5</a>.</p>
-      <div class="cta">
-        <a class="btn primary" href="#film">Watch the film, 2:57</a>
-        <a class="btn" href="tutorial/index.html">Follow the tutorial</a>
-      </div>
+  <section class="duel" data-viz="duel" aria-label="Two robots balancing a pole, replayed from a recording on a Raspberry Pi 5">
+    <div class="duel-head">
+      <h1>Neural networks that <em>answer on time</em></h1>
+      <p class="lede">Two identical robots, one busy computer, the same neural network. The only difference is one QNX feature.</p>
     </div>
-    <div class="ctl" id="ctl">
-      <div class="ctl-head">
-        <p>Raspberry Pi 5 · 5,000 requests</p>
-        <div class="seg" role="group" aria-label="Priority inheritance">
-          <button type="button" data-inh="on" aria-pressed="true">Inheritance on</button>
-          <button type="button" data-inh="off" aria-pressed="false">Off</button>
-        </div>
-      </div>
-      <div class="ctl-big"><b id="ctl-late">0</b><span>requests took<br>longer than 1 ms</span></div>
-      <div>
-        <div class="ctl-row"><span>Worst answer</span><b id="ctl-worst">0.24 ms</b></div>
-        <div class="ctl-bar" aria-hidden="true"><i></i></div>
-        <div class="ctl-scale" aria-hidden="true"><span>0</span><span>8.2 ms</span></div>
-      </div>
-      <p class="ctl-say" id="ctl-say" aria-live="polite"></p>
+    <div class="duel-stage"></div>
+    <div class="duel-cards">
+      <div class="duel-card"><p>With priority inheritance</p><em>Balanced for 10 s</em><dl><dt>Longest wait for an answer</dt><dd>0.11 ms</dd></dl></div>
+      <div class="duel-mid"><p class="duel-clock"><b>0.00 s</b></p><button type="button" class="duel-again">Drop it again</button></div>
+      <div class="duel-card down"><p>Without it</p><em>Fell after 0.10&nbsp;s</em><dl><dt>Longest wait for an answer</dt><dd>44.7 ms</dd></dl></div>
     </div>
+    <p class="duel-note">Recorded on a Raspberry Pi 5 running QNX 8.0, with another program holding all four cores 45 of every 50 ms. Same result in 3 of 3 runs. The first moments play ten times slower. The network, the waiting and the timing are real; the robot is a drawing of a simulated cart and 3 cm pole. <a href="benchmarks.html#pole-inheritance">How it was measured</a></p>
+    <div class="cta">
+      <a class="btn primary" href="#film">Watch the film, 2:57</a>
+      <a class="btn" href="tutorial/index.html">Build it yourself</a>
+      <a class="btn" href="#evidence">See the evidence</a>
+    </div>
+  </section>
+
+  <section class="intro">
+    <p>tract-qnx brings <a href="https://github.com/sonos/tract">tract</a>, Sonos's neural network engine written in Rust, to the QNX real-time system. No C++ runtime and no Python. Any program gets an answer by writing to <code>/dev/tract</code>, and QNX serves it at that program's own priority.</p>
   </section>
 
   <div class="stats">
@@ -153,6 +148,7 @@
       <thead><tr><th>Claim</th><th>Measured</th><th>Rerun with</th><th>Raw log</th></tr></thead>
       <tbody>
         <tr><td>Priority inheritance keeps every answer under 1 ms, Raspberry Pi 5</td><td class="v">0 against 501 of 5,000 late</td><td class="m">scripts/build-rpi5-image.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-control-qnx-rpi5-1.log" title="service-control-qnx-rpi5-1.log">Open log</a></td></tr>
+        <tr><td>A pole falls without priority inheritance and stays up with it, Raspberry Pi 5</td><td class="v">3 of 3 runs, both ways</td><td class="m">rpi5/pole-demo.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/pole-inheritance-qnx-rpi5.log" title="pole-inheritance-qnx-rpi5.log">Open log</a></td></tr>
         <tr><td>tract's own tests pass, Raspberry Pi 5</td><td class="v">5,355 pass · 0 fail</td><td class="m">run on the board</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/tract-tests-qnx-rpi5.log" title="tract-tests-qnx-rpi5.log">Open log</a></td></tr>
         <tr><td>A program the security policy does not list is refused, Raspberry Pi 5</td><td class="v">Operation not permitted</td><td class="m">rpi5/secpol-demo.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-secpol-qnx-rpi5.log" title="service-secpol-qnx-rpi5.log">Open log</a></td></tr>
         <tr><td>The service comes back after a kill, Raspberry Pi 5</td><td class="v">5 of 5, in 13 to 16 ms</td><td class="m">rpi5/slm-demo.sh</td><td class="m"><a href="https://github.com/YCrydev/tract-qnx/blob/main/results/service-slm-qnx-rpi5.log" title="service-slm-qnx-rpi5.log">Open log</a></td></tr>
@@ -224,6 +220,22 @@
     <div data-viz="machines"></div>
     <h3>The control: same server, no inheritance</h3>
     <p>To show the result comes from priority inheritance and not just from a fast client, the same server also ran on a fixed-priority channel, with a load placed between the server's priority and the client's. Three runs of 5,000 requests on the Raspberry Pi 5, one per millisecond:</p>
+        <div class="ctl" id="ctl">
+      <div class="ctl-head">
+        <p>Raspberry Pi 5 · 5,000 requests</p>
+        <div class="seg" role="group" aria-label="Priority inheritance">
+          <button type="button" data-inh="on" aria-pressed="true">Inheritance on</button>
+          <button type="button" data-inh="off" aria-pressed="false">Off</button>
+        </div>
+      </div>
+      <div class="ctl-big"><b id="ctl-late">0</b><span>requests took<br>longer than 1 ms</span></div>
+      <div>
+        <div class="ctl-row"><span>Worst answer</span><b id="ctl-worst">0.24 ms</b></div>
+        <div class="ctl-bar" aria-hidden="true"><i></i></div>
+        <div class="ctl-scale" aria-hidden="true"><span>0</span><span>8.2 ms</span></div>
+      </div>
+      <p class="ctl-say" id="ctl-say" aria-live="polite"></p>
+    </div>
     <div class="table-scroll"><table>
       <thead><tr><th>Channel</th><th>Server ran at</th><th>Requests over 1 ms</th><th>Worst</th></tr></thead>
       <tbody>
@@ -293,7 +305,8 @@ scripts/check-tutorial.sh    # checks every tutorial step, PASS or FAIL</pre>
 <script src="data/samples.js?v=36"></script>
 <script src="data/load.js"></script>
 <script src="data/balance.js"></script>
-<script src="viz.js?v=37"></script>
+<script src="data/duel.js"></script>
+<script src="viz.js?v=41"></script>
 <script src="site.js?v=26"></script>
 </body>
 </html>

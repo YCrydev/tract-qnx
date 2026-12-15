@@ -1,0 +1,36 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), 15 December 2026
+== script: rpi5/pole-demo.sh
+$ DUTY=8,10 SECS=10 sh /dev/shmem/pole-demo.sh
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+load: 4 threads at SCHED_FIFO 30, busy/period ms: 8,10
+--- run 1, /dev/tract
+controller: priority 50, 0 busy threads in the background
+commands:   5001 in 10.00 s (500 per second)
+answer time (us): p50 18.8  p99 37.3  max 53.8
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+--- run 1, /dev/tract-fixed
+controller: priority 50, 0 busy threads in the background
+commands:   3000 in 10.00 s (300 per second)
+answer time (us): p50 26.4  p99 6739.1  max 7725.6
+result:     BALANCED for 10 s, largest tilt 4.4 degrees
+--- run 2, /dev/tract
+controller: priority 50, 0 busy threads in the background
+commands:   5002 in 10.00 s (500 per second)
+answer time (us): p50 18.1  p99 38.1  max 74.2
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+--- run 2, /dev/tract-fixed
+controller: priority 50, 0 busy threads in the background
+commands:   3000 in 10.00 s (300 per second)
+answer time (us): p50 26.7  p99 6514.1  max 7502.5
+result:     BALANCED for 10 s, largest tilt 4.0 degrees
+--- run 3, /dev/tract
+controller: priority 50, 0 busy threads in the background
+commands:   5001 in 10.00 s (500 per second)
+answer time (us): p50 15.2  p99 42.1  max 103.4
+result:     BALANCED for 10 s, largest tilt 1.2 degrees
+--- run 3, /dev/tract-fixed
+controller: priority 50, 0 busy threads in the background
+commands:   3000 in 10.00 s (300 per second)
+answer time (us): p50 26.6  p99 6931.1  max 7922.4
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+POLE_DONE
