@@ -8,6 +8,9 @@ Upstream: https://github.com/sonos/tract (pinned to `tract-onnx 0.23.11`).
 This repository holds only the porting layer; tract itself is pulled from
 crates.io.
 
+Demo video (2:47): https://youtu.be/QOFQM2uScK0 ·
+Tutorial site: https://ycrydev.github.io/tract-qnx/
+
 ## Status
 
 | Step | x86_64 (`x86_64-pc-qnx`) | aarch64 (`aarch64-unknown-qnx`) |
