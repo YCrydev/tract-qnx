@@ -13,7 +13,7 @@
 <meta property="og:url" content="https://ycrydev.github.io/tract-qnx/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body class="home">
 <div class="progress" aria-hidden="true"></div>
@@ -49,13 +49,17 @@
       <h1>Neural networks that <em>answer on time</em></h1>
       <p class="lede">Two identical robots, one busy computer, the same neural network. The only difference is one QNX feature.</p>
     </div>
+    <div class="duel-opts">
+      <div class="seg" role="group" aria-label="Load on the computer"><span>Load</span><button type="button" data-load="heavy" aria-pressed="true">Heavy</button><button type="button" data-load="light" aria-pressed="false">Lighter</button></div>
+      <div class="seg duel-speed" role="group" aria-label="Replay speed"><span>Speed</span><button type="button" data-speed="slow" aria-pressed="true">Slow start</button><button type="button" data-speed="real" aria-pressed="false">Real speed</button></div>
+    </div>
     <div class="duel-stage"></div>
     <div class="duel-cards">
       <div class="duel-card"><p>With priority inheritance</p><em>Balanced for 10 s</em><dl><dt>Longest wait for an answer</dt><dd>0.11 ms</dd></dl></div>
       <div class="duel-mid"><p class="duel-clock"><b>0.00 s</b></p><button type="button" class="duel-again">Drop it again</button></div>
       <div class="duel-card down"><p>Without it</p><em>Fell after 0.10&nbsp;s</em><dl><dt>Longest wait for an answer</dt><dd>44.7 ms</dd></dl></div>
     </div>
-    <p class="duel-note">Recorded on a Raspberry Pi 5 running QNX 8.0, with another program holding all four cores 45 of every 50 ms. Same result in 3 of 3 runs. The first moments play ten times slower. The network, the waiting and the timing are real; the robot is a drawing of a simulated cart and 3 cm pole. <a href="benchmarks.html#pole-inheritance">How it was measured</a></p>
+    <p class="duel-note">Recorded on a Raspberry Pi 5 running QNX 8.0, <span class="duel-load">with another program holding all four cores 45 of every 50 ms. Same result in 3 of 3 runs. The first moments play ten times slower.</span> The network, the waiting and the timing are real; the robot is a drawing of a simulated cart and 3 cm pole. <a href="benchmarks.html#pole-inheritance">How it was measured</a></p>
     <div class="cta">
       <a class="btn primary" href="#film">Watch the film, 2:57</a>
       <a class="btn" href="tutorial/index.html">Build it yourself</a>
@@ -305,8 +309,8 @@ scripts/check-tutorial.sh    # checks every tutorial step, PASS or FAIL</pre>
 <script src="data/samples.js?v=36"></script>
 <script src="data/load.js"></script>
 <script src="data/balance.js"></script>
-<script src="data/duel.js"></script>
-<script src="viz.js?v=41"></script>
+<script src="data/duel.js?v=2"></script>
+<script src="viz.js?v=42"></script>
 <script src="site.js?v=26"></script>
 </body>
 </html>

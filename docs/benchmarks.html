@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Benchmarks · tract-qnx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -190,6 +190,7 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
     <tr><td>8 of every 10 ms</td><td>fixed priority</td><td class="num">7.9 ms</td><td class="num">4.4°</td><td>balanced, 3 of 3</td></tr>
   </tbody>
 </table></div>
+<p>A second set of three lighter-load runs, recorded with the motion for the replay on the home page, gave the same picture: longest wait 0.09 ms against 7.7 ms, largest tilt 1.2° against 5.6°, and the pole stayed up every time (<a href="https://github.com/YCrydev/tract-qnx/blob/main/results/pole-inheritance-light-trace-qnx-rpi5.log">log</a>).</p>
 <p>The lighter load makes the loop worse but does not drop the pole; the heavy one does. The cart and the 3 cm pole are a physics model stepped in real time on the board. Script: <a href="https://github.com/YCrydev/tract-qnx/blob/main/rpi5/pole-demo.sh">rpi5/pole-demo.sh</a>. Logs: <a href="https://github.com/YCrydev/tract-qnx/blob/main/results/pole-inheritance-qnx-rpi5.log">heavy load</a>, <a href="https://github.com/YCrydev/tract-qnx/blob/main/results/pole-inheritance-light-qnx-rpi5.log">lighter load</a>.</p>
 <h3>Priority inheritance and its control, on the board</h3>
 <p>The same test as in QEMU, with the load on all four cores: four threads at <code>SCHED_FIFO</code> 30, busy 8 ms of every 10 ms, between the server (10) and the client (50). One request per millisecond, three runs of 5,000 requests:</p>

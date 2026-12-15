@@ -790,14 +790,22 @@
     if (!D) return;
     const stage = root.querySelector(".duel-stage"), cards = [...root.querySelectorAll(".duel-card")];
     const again = root.querySelector(".duel-again"), clock = root.querySelector(".duel-clock b");
-    const END = 2.6, SLOW = 0.1, SLOW_UNTIL = 0.16;
+    const loadNote = root.querySelector(".duel-load"), speedBox = root.querySelector(".duel-speed");
+    const SLOW = 0.1, SLOW_UNTIL = 0.16;
+    // Two recordings: the heavy load drops the pole without inheritance, the lighter one does not.
+    const S = {
+      heavy: { end: 2.6, U: 25, wait: ["0.11 ms", "44.7 ms"], again: "Drop it again", note: "with another program holding all four cores 45 of every 50 ms. Same result in 3 of 3 runs." },
+      light: { end: 5, U: 8, wait: ["0.09 ms", "7.7 ms"], again: "Play again", note: "with another program holding all four cores 8 of every 10 ms. Both stayed up in 3 of 3 runs; without inheritance the pole tilted up to 5.6\u00b0, against 1.2\u00b0 with it. This is the first 5 seconds of run 2, with the cart's travel drawn at one third scale." },
+    };
+    let mode = "heavy", slow = true;
     loadThree().then(() => {
       const st = studio(stage, root, { tall: true }); if (!st) return;
       root.classList.add("live");
       const { T3, scene, M, C, G, add } = st;
       const narrow = () => stage.clientWidth < 620;
-      const U = 25, ok = new T3.Color("#4fd08b").convertSRGBToLinear(), bad = new T3.Color("#ff5a3c").convertSRGBToLinear();
-      const robots = [D.on, D.off].map((run, i) => {
+      const ok = new T3.Color("#4fd08b").convertSRGBToLinear(), bad = new T3.Color("#ff5a3c").convertSRGBToLinear();
+      const robots = ["on", "off"].map((key, i) => {
+        const run = D.heavy[key];
         const g = new T3.Group(); scene.add(g);
         const halo = M.glow(ok, 0.9), ring = new T3.Mesh(new T3.TorusGeometry(1.02, 0.018, 12, 90), halo);
         add(new T3.CylinderGeometry(1.0, 1.06, 0.1, 72), M.dark, g, 0, 0.05, 0);
@@ -827,9 +835,23 @@
       let t = 0, hold = 0;
       const restart = () => { t = 0; hold = 0; robots.forEach((r) => { r.set = false; }); };
       again.onclick = restart;
-      if (reduced) t = END;
+      const apply = () => {
+        const s = S[mode];
+        robots.forEach((r, i) => { r.run = D[mode][i ? "off" : "on"]; });
+        cards.forEach((c, i) => (c.querySelector("dd").textContent = s.wait[i]));
+        again.textContent = s.again;
+        if (loadNote) loadNote.textContent = s.note + (mode !== "heavy" ? "" : slow ? " The first moments play ten times slower." : " Played at real speed.");
+        root.querySelectorAll("[data-load]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.load === mode)));
+        root.querySelectorAll("[data-speed]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.speed === "slow") === slow)));
+        if (speedBox) speedBox.hidden = mode !== "heavy";
+        restart(); if (reduced) t = s.end;
+      };
+      root.querySelectorAll("[data-load]").forEach((b) => (b.onclick = () => { mode = b.dataset.load; apply(); }));
+      root.querySelectorAll("[data-speed]").forEach((b) => (b.onclick = () => { slow = b.dataset.speed === "slow"; apply(); }));
+      apply();
       st.start((dt) => {
-        t = Math.min(END, t + dt * (t < SLOW_UNTIL ? SLOW : 1));
+        const END = S[mode].end, U = S[mode].U;
+        t = Math.min(END, t + dt * (mode === "heavy" && slow && t < SLOW_UNTIL ? SLOW : 1));
         if (t >= END) { hold += dt; if (hold > 3.2 && !reduced) restart(); }
         clock.textContent = t.toFixed(2) + " s";
         robots.forEach((r) => {
@@ -845,7 +867,7 @@
             [r.halo, r.eyeM].forEach((m) => { m.color.copy(c); m.emissive.copy(c); }); r.lamp.color.copy(c);
             r.eyes.forEach((e) => (e.scale.y = down ? 0.25 : 1));
             cards[r.i].classList.toggle("down", down);
-            cards[r.i].querySelector("em").textContent = down ? `Fell after ${r.run.fell.toFixed(2)}\u00a0s` : r.run.fell != null ? "Waiting for an answer" : "Balancing";
+            cards[r.i].querySelector("em").textContent = down ? `Fell after ${r.run.fell.toFixed(2)}\u00a0s` : r.run.fell != null ? "Waiting for an answer" : mode === "light" && r.i ? "Wobbling, still up" : "Balancing";
           }
         });
       });
