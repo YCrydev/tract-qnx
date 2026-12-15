@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Set up the toolchain · tract-qnx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../style.css?v=43">
+<link rel="stylesheet" href="../style.css?v=46">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -121,7 +121,7 @@ cargo build --release \
 <h3>Check the result</h3>
 <pre>file target/x86_64-pc-qnx/release/hello-qnx</pre>
 <p>Look for the QNX loader in the output:</p>
-<pre>ELF 64-bit LSB pie executable, x86-64, ... interpreter /usr/lib/ldqnx-64.so.2</pre>
+<pre data-kind="out">ELF 64-bit LSB pie executable, x86-64, ... interpreter /usr/lib/ldqnx-64.so.2</pre>
 <p>That interpreter path is how you know it is a QNX binary and not a Linux one.</p>
 
 <div class="note"><strong>No SDK on this machine?</strong> You can still type-check for QNX with <code>cargo check</code> and the same flags. Pure-Rust crates need nothing else. Crates that compile C or assembly need a stand-in compiler; see <code>scripts/check-nosdk.sh</code> in the repository.</div>
@@ -134,5 +134,6 @@ cargo build --release \
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
 <script src="../viz.js?v=37"></script>
+<script src="../tut.js?v=1"></script>
 </body>
 </html>

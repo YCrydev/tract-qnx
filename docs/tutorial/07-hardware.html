@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Run it on a Raspberry Pi 5 · tract-qnx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../style.css?v=43">
+<link rel="stylesheet" href="../style.css?v=46">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -50,7 +50,7 @@
 <h2>2. Build a boot file that carries tract</h2>
 <pre>source ~/qnx800/qnxsdp-env.sh
 scripts/build-rpi5-image.sh ~/bsp-rpi5       # the unpacked BSP: the folder with images/ and prebuilt/</pre>
-<pre>built: target/aarch64-unknown-qnx/release/{tract-qnx-bench,tractd,tract-client,balance}
+<pre data-kind="out">built: target/aarch64-unknown-qnx/release/{tract-qnx-bench,tractd,tract-client,balance}
 built: target/rpi5/tract-rpi5.ifs</pre>
 <p>The script cross-compiles for <code>aarch64-unknown-qnx</code>, then takes the BSP's own build file, <code>images/rpi5.build</code>, and makes three changes before handing it to <code>mkifs</code>, the same tool as in <a href="03-boot.html">step 3</a>:</p>
 <ul>
@@ -78,6 +78,7 @@ The jump target is a fixed address just above <code>0x80000</code>. If the firmw
 
 <h2>4. Power on and read the light</h2>
 <p>Put the card in the Pi and connect power. The screen shows the Raspberry Pi firmware's messages and then goes black, which is expected: this image has no display driver. Watch the board's green status light.</p>
+<figure class="shot"><img src="../assets/pi5-boot.jpg" width="1280" height="720" loading="lazy" alt="A Raspberry Pi 5 in an open case on a desk, with power, Ethernet and USB cables attached and its green status light lit."><figcaption>The board this page was tested on, in a frame from the film. The status light is the green one on the right edge.</figcaption></figure>
 <div data-viz="pi5"></div>
 <div class="table-scroll"><table>
   <thead><tr><th>Green light</th><th>Meaning</th></tr></thead>
@@ -94,7 +95,7 @@ gpio-aon-bcm set 9 op dh     # off</pre>
 
 <h2>5. Read the results</h2>
 <p>When the light flickers, unplug the Pi, put the card back in your computer and open <code>tract-results.txt</code>:</p>
-<pre>QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+<pre data-kind="out">QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
 === MobileNetV2: 200 inferences after 20 warm-up
 top-5:
    74.4%  [652] n03763968 military uniform
@@ -126,6 +127,26 @@ served at:  priority 10 (last request), 10..10 (all requests)
 <p>Three things to check. The top-1 answer is the same 74.4% military uniform as in <a href="04-classify.html">step 4</a>. The pole stays balanced, and with <code>SCHED_FIFO</code> 50 the controller keeps its 500 commands per second with every core busy. And the inheritance control from <a href="06-service.html">step 6</a> repeats on real hardware: no late requests on the inheriting channel, about one in ten late on the fixed-priority one.</p>
 <p>The Pi has four cores, so the load in the control runs on four threads. With two, as in the QEMU guest, the fixed-priority server simply finds a free core and neither channel is late.</p>
 <p>If the board is on Ethernet, the image also asks for an address by DHCP, and the BSP's usual services are running.</p>
+
+<h2 id="pole-falls">6. Optional: make the pole fall</h2>
+<p>The power-on run shows the pole staying up. This test shows what it takes to drop it, and it is the recording behind the two robots on the <a href="../index.html">home page</a>. The controller runs at <code>SCHED_FIFO</code> 50 both times, and four threads at <code>SCHED_FIFO</code> 30 hold all four cores for 45 of every 50 ms. Only the server's channel changes: one inherits the caller's priority, the other stays at priority 10.</p>
+<p>Everything it uses is already in <code>/proc/boot</code>. It needs a shell on the board, which the power-on run does not give you. Copy <code>rpi5/pole-demo.sh</code> to the board and run it:</p>
+<pre>SECS=10 sh /dev/shmem/pole-demo.sh</pre>
+<pre data-kind="out">load: 4 threads at SCHED_FIFO 30, busy/period ms: 45,50
+--- run 1, /dev/tract
+commands:   5002 in 10.00 s (500 per second)
+answer time (us): p50 16.0  p99 41.8  max 59.1
+result:     BALANCED for 10 s, largest tilt 1.1 degrees
+--- run 1, /dev/tract-fixed
+commands:   11 in 0.12 s (91 per second)
+answer time (us): p50 48.9  p99 44347.0  max 44347.0
+result:     FELL after 0.10 s
+...</pre>
+<p>Read the two <code>max</code> figures. On the inheriting channel the longest wait for an answer was 59 µs. On the fixed-priority channel one answer took 44 ms, because the server sat below the load until the load paused, and a 3 cm pole does not survive 44 ms without a command. On our board it fell in 3 of 3 runs and stayed up in 3 of 3 with inheritance.</p>
+<p>Now make the load lighter, busy 8 of every 10 ms:</p>
+<pre>DUTY=8,10 SECS=10 sh /dev/shmem/pole-demo.sh</pre>
+<p>Both channels keep the pole up. The fixed-priority one waits up to 7.9 ms and tilts as far as 4.4°, against 1.2° with inheritance. So the pole only falls when the gaps in the load are long. Both logs are in <code>results/</code>, and the <a href="../benchmarks.html#pole-inheritance">benchmarks page</a> has the table.</p>
+<div class="note"><strong>How we ran it.</strong> From a remote shell over Ethernet. If you only have the card, the script's lines can go into <code>rpi5/run-tract.sh</code> before its <code>=== done</code> line, so the output lands in <code>tract-results.txt</code> after the next boot. We have not tested that route.</div>
 
 <h2>If the light never blinks</h2>
 <p>A steady light means the shell scripts never ran, and without a serial cable there is nothing to read. The way out is to make QNX's first code talk through the same light. The BSP includes the source of the startup program, the code that runs before the kernel, and <code>patches/bsp-rpi5-startup-led-stages.patch</code> adds a counted flash after each stage of it:</p>
@@ -165,5 +186,6 @@ static void led(int on) {
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
 <script src="../viz.js?v=37"></script>
+<script src="../tut.js?v=1"></script>
 </body>
 </html>

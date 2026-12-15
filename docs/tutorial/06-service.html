@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Serve it as /dev/tract · tract-qnx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../style.css?v=43">
+<link rel="stylesheet" href="../style.css?v=46">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -38,7 +38,7 @@
 
 <h2>Run it</h2>
 <pre>scripts/run-service.sh</pre>
-<pre>QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+<pre data-kind="out">QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 tractd: serving /proc/boot/mobilenetv2-7.onnx at /dev/tract (150528 floats in, 1000 floats out)
 crw-rw-rw-  1 0 0 0,   1 2026-12-08 19:34 /dev/tract
 cr--r--r--  1 0 0 0,   1 2026-12-08 19:34 /dev/tract-info
@@ -89,7 +89,7 @@ procmgr_ability(0,
     f | PROCMGR_AID_INTERRUPT, f | PROCMGR_AID_IO,
     PROCMGR_AID_EOL);</pre>
 <p>It then tries to register one more name. QNX must refuse, and the start-up output shows that it does:</p>
-<pre>tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+<pre data-kind="out">tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
 tractd: check: registering another name is now refused (Operation not permitted)</pre>
 
 <h2>The QNX part: the server runs at the caller's priority</h2>
@@ -116,7 +116,7 @@ tractd: check: registering another name is now refused (Operation not permitted)
 <p>A second control keeps the load at the default priority, like the table above. There the fixed-priority server still answers in 21 µs at the median, because QNX hands the CPU straight to it, but its worst answers take 8 to 15 ms against 0.3 ms with inheritance. Raw logs: <code>results/service-control-qnx-x86_64-{1,2,3}.log</code>.</p>
 
 <p>Median of three runs, small control-policy model. <code>tractd</code> itself reports the priority it ran at: 10 for the first client, 50 for the second, with no change to the server between them. The default-priority client is not slow because the model is slow (the model and the server are the same in both rows); it is slow because each request has to wait its turn behind the busy threads, twice.</p>
-<pre>--- client at SCHED_FIFO 50, CPUs busy
+<pre data-kind="out">--- client at SCHED_FIFO 50, CPUs busy
 client:  priority 50, 4 busy threads in the background
 round trip over 2000 requests (us): p50 21.97  p99 119.30  p99.9 283.58  max 287.30
 served at:  priority 50 (last request), 10..50 (all requests)</pre>
@@ -168,5 +168,6 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
 <script src="../viz.js?v=37"></script>
+<script src="../tut.js?v=1"></script>
 </body>
 </html>

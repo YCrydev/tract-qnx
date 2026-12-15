@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lock it down and bring it back · tract-qnx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../style.css?v=43">
+<link rel="stylesheet" href="../style.css?v=46">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -108,7 +108,7 @@ exit status 1</pre>
 </pre>
 <pre>slm -V -R 30/min /proc/boot/tractd.slm.xml &amp;</pre>
 <p>The script kills <code>tractd</code> with <code>SIGKILL</code> and waits until a fresh server answers <code>/dev/tract-info</code>:</p>
-<pre style="white-space:pre-wrap">kill 1: tractd pid 8198 killed, SLM started pid 126982, /dev/tract answering again after 49 ms
+<pre data-kind="out" style="white-space:pre-wrap">kill 1: tractd pid 8198 killed, SLM started pid 126982, /dev/tract answering again after 49 ms
 kill 2: tractd pid 126982 killed, SLM started pid 282633, /dev/tract answering again after 35 ms
 kill 3: tractd pid 282633 killed, SLM started pid 425994, /dev/tract answering again after 33 ms
 kill 4: tractd pid 425994 killed, SLM started pid 577545, /dev/tract answering again after 41 ms
@@ -139,5 +139,6 @@ kill 5: tractd pid 577545 killed, SLM started pid 733194, /dev/tract answering a
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
 <script src="../viz.js?v=37"></script>
+<script src="../tut.js?v=1"></script>
 </body>
 </html>

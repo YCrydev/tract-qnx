@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Build tract for QNX · tract-qnx</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314171d'/%3E%3Cpath d='M8 10h16M16 10v13' stroke='%23f2a541' stroke-width='4.5' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../style.css?v=43">
+<link rel="stylesheet" href="../style.css?v=46">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -46,7 +46,7 @@
 
 <h2>Problem 1: a libc function QNX does not have</h2>
 <p><code>memmap2</code> failed to compile:</p>
-<pre>error[E0425]: cannot find function `madvise` in crate `libc`
+<pre data-kind="out">error[E0425]: cannot find function `madvise` in crate `libc`
 error[E0425]: cannot find value `MADV_NORMAL` in crate `libc`</pre>
 <p>QNX has no <code>madvise()</code>. It has the POSIX version, <code>posix_madvise()</code>, which does the same job for the common hints. The fix keeps other systems untouched:</p>
 <pre>#[cfg(not(any(target_os = "qnx", target_os = "nto")))]
@@ -75,7 +75,7 @@ memmap2 = { path = "third_party/memmap2" }</pre>
 
 <h2>Problem 3: it builds, links, and does nothing</h2>
 <p>This one produced no compile error at all. The program started on QNX and failed at run time:</p>
-<pre>Error: running pass codegen
+<pre data-kind="out">Error: running pass codegen
     0: codegen node #18 "fc0" EinSumMatMul
     1: Condition failed: `suitable.len() &gt; 0` (0 vs 0)</pre>
 <p>tract found zero matrix-multiply kernels. It registers them with the <code>inventory</code> crate, which runs small constructor functions before <code>main</code> by placing them in the <code>.init_array</code> section. <code>inventory</code> only does that for systems on a fixed list, and the list has QNX under its old name:</p>
@@ -112,7 +112,7 @@ scripts/run-tests.sh       # boot QNX with a RAM disk and run them</pre>
   </tbody>
 </table></div>
 <p>Expected last lines of the run:</p>
-<pre>== tract_onnx
+<pre data-kind="out">== tract_onnx
 
 running 39 tests
 .......................................
@@ -127,5 +127,6 @@ test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 <script src="../data/load.js"></script>
 <script src="../data/balance.js"></script>
 <script src="../viz.js?v=37"></script>
+<script src="../tut.js?v=1"></script>
 </body>
 </html>
