@@ -29,6 +29,22 @@ Tutorial site: https://ycrydev.github.io/tract-qnx/
 | What went upstream | 2:04 | [What needed porting](#what-needed-porting) |
 | Every tutorial step in one command | | [`scripts/check-tutorial.sh`](scripts/check-tutorial.sh) |
 
+### Check the numbers without QNX
+
+No QNX licence, no build, only Python 3:
+
+```sh
+git clone https://github.com/YCrydev/tract-qnx && cd tract-qnx
+python3 scripts/verify-results.py
+```
+
+It reads the raw logs in `results/` and recomputes the figures this page
+states: the test totals on the Raspberry Pi 5 and both QEMU targets (it adds up
+every `test result:` line), the MobileNetV2 answer on QNX against Linux on the
+same board, the late requests and worst round trips in all three runs of the
+priority-inheritance control, the abilities `tractd` gives up, and the pole
+demo's command rate. It exits non-zero if any of them disagrees.
+
 ## Status
 
 | Step | x86_64 (`x86_64-pc-qnx`) | aarch64 (`aarch64-unknown-qnx`) |

@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Re-derive the headline numbers in README.md from the raw logs in results/.
+
+Needs only Python 3: no QNX licence, no build, no packages.
+
+    python3 scripts/verify-results.py
+
+Each check reads a log that was written on the target, recomputes one number
+and compares it with the figure the README states. Exits non-zero if any
+check disagrees.
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RESULTS = os.path.join(ROOT, "results")
+failures = 0
+
+
+def read(name):
+    with open(os.path.join(RESULTS, name), encoding="utf-8", errors="replace") as f:
+        return f.read().splitlines()
+
+
+def check(what, got, want, source):
+    global failures
+    ok = got == want
+    if not ok:
+        failures += 1
+    print(f"{'PASS' if ok else 'FAIL'}  {what}")
+    if isinstance(got, list):
+        print(f"      {len(got)} lines against {len(want)}, "
+              f"{'identical' if ok else 'different'}   [{source}]")
+    else:
+        print(f"      log says {got}, README says {want}   [{source}]")
+
+
+def test_totals(name):
+    passed = failed = ignored = 0
+    for line in read(name):
+        m = re.match(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored", line)
+        if m:
+            passed += int(m.group(1))
+            failed += int(m.group(2))
+            ignored += int(m.group(3))
+    return (passed, failed, ignored)
+
+
+def top5(name):
+    return [l.strip() for l in read(name) if re.match(r"\s+\d+\.\d%\s+\[\d+\]", l)]
+
+
+def value(lines, key):
+    for l in lines:
+        m = re.match(rf"\s*{re.escape(key)}\s+([\d.]+)", l)
+        if m:
+            return float(m.group(1))
+    return None
+
+
+def inversion(name):
+    """(missed, max_us) for the inheriting and the fixed-priority channel."""
+    out = {}
+    section = None
+    started = False
+    for l in read(name):
+        if l.startswith("--- INVERSION"):
+            started = True
+            continue
+        if not started:
+            continue
+        if l.startswith("--- inheriting channel"):
+            section = "inherit"
+        elif l.startswith("--- fixed-priority channel"):
+            section = "fixed"
+        elif l.startswith("---"):
+            section = None
+        if section is None or section in out and len(out[section]) == 2:
+            continue
+        m = re.search(r"round trip over \d+ requests \(us\):.* max ([\d.]+)", l)
+        if m:
+            out.setdefault(section, []).append(float(m.group(1)))
+        m = re.match(r"deadline: \d+ us, missed (\d+) of (\d+)", l)
+        if m:
+            out.setdefault(section, []).append((int(m.group(1)), int(m.group(2))))
+    return out
+
+
+print("tract's own unit tests on QNX 8.0 (passed, failed, ignored)")
+check("Raspberry Pi 5", test_totals("tract-tests-qnx-rpi5.log"), (5355, 0, 6),
+      "tract-tests-qnx-rpi5.log")
+check("x86_64, QEMU", test_totals("tract-tests-qnx-x86_64.log"), (5809, 0, 7),
+      "tract-tests-qnx-x86_64.log")
+check("aarch64, QEMU", test_totals("tract-tests-qnx-aarch64.log"), (5355, 0, 6),
+      "tract-tests-qnx-aarch64.log")
+
+print("\nMobileNetV2 on the Raspberry Pi 5")
+qnx = top5("mobilenet-qnx-rpi5.log")
+check("top answer on QNX", qnx[0] if qnx else None,
+      "74.4%  [652] n03763968 military uniform", "mobilenet-qnx-rpi5.log")
+check("top-5 on QNX is the same as on Linux, same board", qnx,
+      top5("mobilenet-linux-rpi5.log"), "mobilenet-linux-rpi5.log")
+p50 = value(read("mobilenet-qnx-rpi5.log"), "p50")
+check("median time per picture on QNX, ms", round(p50 / 1000) if p50 else None, 67,
+      "mobilenet-qnx-rpi5.log")
+
+print("\n/dev/tract with a busy load between server and client, Raspberry Pi 5")
+worst = {"inherit": 0.0, "fixed": 0.0}
+for run in (1, 2, 3):
+    name = f"service-control-qnx-rpi5-{run}.log"
+    r = inversion(name)
+    check(f"run {run}: inheriting channel, requests over 1 ms",
+          r.get("inherit", [None, None])[1], (0, 5000), name)
+    check(f"run {run}: fixed-priority channel, requests over 1 ms",
+          r.get("fixed", [None, None])[1], (501, 5000), name)
+    for k in worst:
+        if k in r:
+            worst[k] = max(worst[k], r[k][0])
+check("worst round trip with inheritance, ms (3 runs)", round(worst["inherit"] / 1000, 2),
+      0.24, "service-control-qnx-rpi5-{1,2,3}.log")
+check("worst round trip without it, ms (3 runs)", round(worst["fixed"] / 1000, 1),
+      8.2, "service-control-qnx-rpi5-{1,2,3}.log")
+
+print("\ntractd gives up its privileges, Raspberry Pi 5")
+text = "\n".join(read("service-abilities-qnx-rpi5.log"))
+check("abilities denied and locked",
+      "abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io" in text,
+      True, "service-abilities-qnx-rpi5.log")
+check("registering another name is then refused",
+      "registering another name is now refused" in text, True,
+      "service-abilities-qnx-rpi5.log")
+
+print("\nPole demo through /dev/tract, Raspberry Pi 5")
+lines = read("balance-qnx-rpi5.log")
+rate = result = None
+for i, l in enumerate(lines):
+    if l.startswith("$ /proc/boot/balance") and "--hog 4" in l and "--fifo 50" in l:
+        block = "\n".join(lines[i:i + 6])
+        m = re.search(r"\((\d+) per second\)", block)
+        rate = int(m.group(1)) if m else None
+        result = "BALANCED" in block
+        break
+check("commands per second at SCHED_FIFO 50, four busy threads", rate, 500,
+      "balance-qnx-rpi5.log")
+check("pole stays balanced", result, True, "balance-qnx-rpi5.log")
+
+print()
+if failures:
+    print(f"{failures} check(s) disagree with the README.")
+    sys.exit(1)
+print("Every number above matches the README.")
