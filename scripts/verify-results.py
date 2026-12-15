@@ -159,6 +159,19 @@ check("requests over 1 ms through the confined server, load on all cores",
       (int(m.group(1)), int(m.group(2))) if m else None, (0, 5000),
       "service-secpol-qnx-rpi5.log")
 
+print("\ntractd restarted by SLM after SIGKILL, Raspberry Pi 5")
+lines = read("service-slm-qnx-rpi5.log")
+back = [int(m.group(1)) for l in lines
+        for m in [re.search(r"SLM started pid \d+; /dev/tract answering again after (\d+) ms", l)] if m]
+check("restarts recorded", len(back), 5, "service-slm-qnx-rpi5.log")
+check("fastest and slowest return of /dev/tract, ms", (min(back), max(back)) if back else None,
+      (13, 16), "service-slm-qnx-rpi5.log")
+check("deaths logged by SLM",
+      sum("terminated by uncaught signal 9" in l for l in lines), 5, "service-slm-qnx-rpi5.log")
+check("still in the type tractd_t after the last restart",
+      bool(re.match(r"\s*\d+ tractd_t\s+proc/boot/tractd", after("--- after 5 kills", 5).splitlines()[-1])),
+      True, "service-slm-qnx-rpi5.log")
+
 print("\nPole demo through /dev/tract, Raspberry Pi 5")
 lines = read("balance-qnx-rpi5.log")
 rate = result = None

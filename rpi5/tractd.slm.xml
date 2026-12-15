@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- QNX System Launch and Monitor (SLM) configuration for tractd.
+     SLM starts tractd in the security type tractd_t (secpol/tractd.secpol),
+     waits until /dev/tract exists, and starts it again whenever it dies. -->
+<SLM:system>
+    <SLM:component name="tractd">
+        <SLM:command>/proc/boot/tractd</SLM:command>
+        <SLM:args>--mlock</SLM:args>
+        <SLM:type>tractd_t</SLM:type>
+        <SLM:stdout>/dev/shmem/tractd.log</SLM:stdout>
+        <SLM:stderr>/dev/shmem/tractd.log</SLM:stderr>
+        <SLM:waitfor wait="pathname">/dev/tract</SLM:waitfor>
+        <SLM:repair>restart</SLM:repair>
+    </SLM:component>
+</SLM:system>

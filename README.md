@@ -26,6 +26,7 @@ Tutorial site: https://ycrydev.github.io/tract-qnx/
 | `/dev/tract` and the priority-inheritance control (0 against 501 of 5,000 late) | 1:04 | [`bench/c/resmgr.c`](bench/c/resmgr.c), [`results/service-control-qnx-rpi5-1.log`](results/service-control-qnx-rpi5-1.log) (also `-2`, `-3`) |
 | The service gives up its privileges | 1:34 | [`results/service-abilities-qnx-rpi5.log`](results/service-abilities-qnx-rpi5.log) |
 | `tractd` confined by a QNX security policy on the board (added after the video) | | [`secpol/tractd.secpol`](secpol/tractd.secpol), [`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log) |
+| `tractd` restarted by SLM after a kill, on the board (added after the video) | | [`rpi5/tractd.slm.xml`](rpi5/tractd.slm.xml), [`results/service-slm-qnx-rpi5.log`](results/service-slm-qnx-rpi5.log) |
 | tract's own tests pass on the board (5,355 pass, 0 fail) | 1:47 | [`results/tract-tests-qnx-rpi5.log`](results/tract-tests-qnx-rpi5.log), [`scripts/run-tests.sh`](scripts/run-tests.sh) |
 | What went upstream | 2:04 | [What needed porting](#what-needed-porting) |
 | Every tutorial step in one command | | [`scripts/check-tutorial.sh`](scripts/check-tutorial.sh) |
@@ -44,7 +45,8 @@ states: the test totals on the Raspberry Pi 5 and both QEMU targets (it adds up
 every `test result:` line), the MobileNetV2 answer on QNX against Linux on the
 same board, the late requests and worst round trips in all three runs of the
 priority-inheritance control, the abilities `tractd` gives up, the allowed and
-refused cases under the security policy, and the pole demo's command rate. It exits non-zero if any of them disagrees.
+refused cases under the security policy, the five restarts by SLM, and the
+pole demo's command rate. It exits non-zero if any of them disagrees.
 
 ## Status
 
@@ -66,6 +68,7 @@ refused cases under the security policy, and the pole demo's command rate. It ex
 | Priority inheritance over message passing, and its control `ChannelCreate(_NTO_CHF_FIXED_PRIORITY)` | the server answers at the client's priority; the fixed-priority channel shows what happens without it (0 against 501 of 5,000 requests late) | `bench/c/resmgr.c`, `ITERS=2000 scripts/run-service.sh priority`, `results/service-control-qnx-*.log` |
 | `procmgr_ability` | once `/dev/tract` is registered, `tractd` denies and locks the root abilities it no longer needs (pathspace, spawn, fork, setuid, setgid, reboot, interrupt, io), then checks that registering another name is refused | `bench/c/resmgr.c`, `results/service-abilities-qnx-x86_64.log` |
 | Security policy (`secpolcompile`, `secpolpush`, `on -T`) | on the Raspberry Pi 5, `tractd` runs in its own type, `tractd_t`, which may register `/dev/tract` and `/dev/tract-info` and nothing else. A client in a type the policy allows gets answers; a client in a type it does not is refused | [`secpol/tractd.secpol`](secpol/tractd.secpol), [`rpi5/secpol-demo.sh`](rpi5/secpol-demo.sh), [`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log) |
+| System Launch and Monitor (`slm`) | on the Raspberry Pi 5, SLM starts `tractd` in its security type and starts it again when it dies: killed five times, `/dev/tract` answered again within 13 to 16 ms each time | [`rpi5/tractd.slm.xml`](rpi5/tractd.slm.xml), [`rpi5/slm-demo.sh`](rpi5/slm-demo.sh), [`results/service-slm-qnx-rpi5.log`](results/service-slm-qnx-rpi5.log) |
 | `mlockall` and `SCHED_FIFO` | memory locked and real-time priority for the inference thread and the pole controller | `bench/src/lib.rs`, `bench/src/main.rs`, `bench/src/bin/balance.rs` |
 | `qcc` toolchain and the `x86_64-pc-qnx` / `aarch64-unknown-qnx` Rust targets | builds tract and its SIMD kernels for QNX 8.0 | `scripts/build-qnx.sh`, `rust-toolchain.toml`, `patches/inventory-0.3.25-qnx.patch`, `patches/memmap2-0.9.12-qnx.patch` |
 | `mkifs` boot images | QEMU images that boot QNX 8.0 and run the benchmark, the service and tract's tests | `qemu/bench.build.in`, `qemu/bench-aarch64.build.in`, `scripts/run-qemu.sh`, `scripts/run-tests.sh` |
@@ -373,6 +376,31 @@ started without one. It is not built into the boot image. Everything that was
 already running keeps the default type; only `tractd` and the test clients are
 confined. This was run on the Pi only: it is not part of the QEMU scripts or
 `scripts/check-tutorial.sh`, and it is not in the demo video.
+
+**Restart on crash.** QNX's System Launch and Monitor starts `tractd` from
+[`rpi5/tractd.slm.xml`](rpi5/tractd.slm.xml), in the type `tractd_t`, and
+starts it again when it dies. `tractd` was killed with `SIGKILL` five times
+([`rpi5/slm-demo.sh`](rpi5/slm-demo.sh),
+[`results/service-slm-qnx-rpi5.log`](results/service-slm-qnx-rpi5.log)):
+
+| Kill | `/dev/tract` answering again after | New process |
+|---|---|---|
+| 1 | 13 ms | new pid, still in `tractd_t` |
+| 2 | 14 ms | new pid, still in `tractd_t` |
+| 3 | 14 ms | new pid, still in `tractd_t` |
+| 4 | 14 ms | new pid, still in `tractd_t` |
+| 5 | 16 ms | new pid, still in `tractd_t` |
+
+After each restart a `SCHED_FIFO` 50 client got 2,000 answers at the usual
+round trip (p50 26 to 27 us). SLM logged each death ("terminated by uncaught
+signal 9").
+
+Limits: the time is measured by a shell loop on the board that polls
+`/dev/tract-info`, so it includes the loop's own few milliseconds. The model
+is the small synthetic network, which loads at once; a large model takes
+longer to load after a restart. What a client sees for a request in flight
+at the moment of the kill was not tested. SLM was started by hand after
+boot; it is not in the boot image.
 
 **tract's own unit tests** on the board: 5,355 passed, 0 failed, 6 ignored
 upstream, the same counts as in the emulated ARM guest

@@ -1,0 +1,81 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), 15 December 2026
+== SLM configuration: rpi5/tractd.slm.xml; script: rpi5/slm-demo.sh; policy: secpol/tractd.secpol
+$ sh /dev/shmem/slm-demo.sh
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+$ /dev/shmem/secpol -Q
+policy id:26015855
+exit status 0
+--- SLM starts tractd, in type tractd_t, and watches it
+$ cat /dev/shmem/tractd.slm.xml
+<?xml version="1.0"?>
+<!-- QNX System Launch and Monitor (SLM) configuration for tractd.
+     SLM starts tractd in the security type tractd_t (secpol/tractd.secpol),
+     waits until /dev/tract exists, and starts it again whenever it dies. -->
+<SLM:system>
+    <SLM:component name="tractd">
+        <SLM:command>/proc/boot/tractd</SLM:command>
+        <SLM:args>--mlock</SLM:args>
+        <SLM:type>tractd_t</SLM:type>
+        <SLM:stdout>/dev/shmem/tractd.log</SLM:stdout>
+        <SLM:stderr>/dev/shmem/tractd.log</SLM:stderr>
+        <SLM:waitfor wait="pathname">/dev/tract</SLM:waitfor>
+        <SLM:repair>restart</SLM:repair>
+    </SLM:component>
+</SLM:system>
+exit status 0
+$ slm -V -R 30/min /dev/shmem/tractd.slm.xml &
+$ pidin -f a_n | grep -E 'type|slm|tractd'
+     pid type             name
+271138839 -                dev/shmem/slm
+271147038 tractd_t         proc/boot/tractd
+exit status 0
+$ /proc/boot/tract-client --iters 2000 --deadline 100 --fifo 50
+client:  priority 50, 0 busy threads in the background
+answer from /dev/tract: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 2000 requests (us): p50 26.93  p99 29.20  p99.9 54.48  max 150.35
+requests: 2000 in 0.05 s (36743 per second)
+deadline: 100 us, missed 2 of 2000 (0.10%)
+exit status 0
+--- kill 1 of 5: slay -s KILL tractd
+tractd pid 271147038 killed; SLM started pid 271224862; /dev/tract answering again after 13 ms
+round trip over 2000 requests (us): p50 26.41  p99 37.52  p99.9 97.09  max 227.74
+deadline: 100 us, missed 1 of 2000 (0.05%)
+--- kill 2 of 5: slay -s KILL tractd
+tractd pid 271224862 killed; SLM started pid 271376413; /dev/tract answering again after 14 ms
+round trip over 2000 requests (us): p50 26.70  p99 36.35  p99.9 152.54  max 209.63
+deadline: 100 us, missed 3 of 2000 (0.15%)
+--- kill 3 of 5: slay -s KILL tractd
+tractd pid 271376413 killed; SLM started pid 271527965; /dev/tract answering again after 14 ms
+round trip over 2000 requests (us): p50 26.59  p99 38.33  p99.9 111.94  max 197.15
+deadline: 100 us, missed 4 of 2000 (0.20%)
+--- kill 4 of 5: slay -s KILL tractd
+tractd pid 271527965 killed; SLM started pid 271679517; /dev/tract answering again after 14 ms
+round trip over 2000 requests (us): p50 26.11  p99 27.74  p99.9 53.92  max 195.57
+deadline: 100 us, missed 2 of 2000 (0.10%)
+--- kill 5 of 5: slay -s KILL tractd
+tractd pid 271679517 killed; SLM started pid 271831069; /dev/tract answering again after 16 ms
+round trip over 2000 requests (us): p50 26.67  p99 28.28  p99.9 64.06  max 183.89
+deadline: 100 us, missed 2 of 2000 (0.10%)
+--- after 5 kills
+$ pidin -f a_n | grep -E 'type|slm|tractd'
+     pid type             name
+271138839 -                dev/shmem/slm
+271831069 tractd_t         proc/boot/tractd
+exit status 0
+$ cat /dev/tract-info
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   2000
+inference:  last 21.74 us, worst 166.50 us
+served at:  priority 50 (last request), 50..50 (all requests)
+            priority 50: 2000 requests
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+exit status 0
+$ cat /dev/shmem/slm.log
+slm: Component 'tractd' (pid 271147038) terminated by uncaught signal 9
+slm: Component 'tractd' (pid 271224862) terminated by uncaught signal 9
+slm: Component 'tractd' (pid 271376413) terminated by uncaught signal 9
+slm: Component 'tractd' (pid 271527965) terminated by uncaught signal 9
+slm: Component 'tractd' (pid 271679517) terminated by uncaught signal 9
+exit status 0
+stopped
