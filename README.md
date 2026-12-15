@@ -8,10 +8,10 @@ Upstream: https://github.com/sonos/tract (pinned to `tract-onnx 0.23.11`).
 This repository holds only the porting layer; tract itself is pulled from
 crates.io.
 
-Demo video (2:47): https://youtu.be/QOFQM2uScK0 ·
+Demo video (2:57): https://youtu.be/GimyEt6OIn0 ·
 Tutorial site: https://ycrydev.github.io/tract-qnx/
 
-[![The Raspberry Pi 5 that runs QNX 8.0 and tract in this project, filmed on a phone](docs/assets/pi5-boot.jpg)](https://youtu.be/QOFQM2uScK0)
+[![The Raspberry Pi 5 that runs QNX 8.0 and tract in this project, filmed on a phone](docs/assets/pi5-boot.jpg)](https://youtu.be/GimyEt6OIn0)
 
 *A frame from the demo video: the Raspberry Pi 5 that ran everything in the
 "On real hardware" section below.*
@@ -25,10 +25,10 @@ Tutorial site: https://ycrydev.github.io/tract-qnx/
 | MobileNetV2 gives the right answer on the board | 0:46 | [`results/mobilenet-qnx-rpi5.log`](results/mobilenet-qnx-rpi5.log) |
 | `/dev/tract` and the priority-inheritance control (0 against 501 of 5,000 late) | 1:04 | [`bench/c/resmgr.c`](bench/c/resmgr.c), [`results/service-control-qnx-rpi5-1.log`](results/service-control-qnx-rpi5-1.log) (also `-2`, `-3`) |
 | The service gives up its privileges | 1:34 | [`results/service-abilities-qnx-rpi5.log`](results/service-abilities-qnx-rpi5.log) |
-| `tractd` confined by a QNX security policy on the board (added after the video) | | [`secpol/tractd.secpol`](secpol/tractd.secpol), [`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log) |
-| `tractd` restarted by SLM after a kill, on the board (added after the video) | | [`rpi5/tractd.slm.xml`](rpi5/tractd.slm.xml), [`results/service-slm-qnx-rpi5.log`](results/service-slm-qnx-rpi5.log) |
-| tract's own tests pass on the board (5,355 pass, 0 fail) | 1:47 | [`results/tract-tests-qnx-rpi5.log`](results/tract-tests-qnx-rpi5.log), [`scripts/run-tests.sh`](scripts/run-tests.sh) |
-| What went upstream | 2:04 | [What needed porting](#what-needed-porting) |
+| `tractd` confined by a QNX security policy on the board | 1:46 | [`secpol/tractd.secpol`](secpol/tractd.secpol), [`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log) |
+| `tractd` restarted by SLM after a kill, on the board | 1:53 | [`rpi5/tractd.slm.xml`](rpi5/tractd.slm.xml), [`results/service-slm-qnx-rpi5.log`](results/service-slm-qnx-rpi5.log) |
+| tract's own tests pass on the board (5,355 pass, 0 fail) | 2:01 | [`results/tract-tests-qnx-rpi5.log`](results/tract-tests-qnx-rpi5.log), [`scripts/run-tests.sh`](scripts/run-tests.sh) |
+| What went upstream | 2:18 | [What needed porting](#what-needed-porting) |
 | Every tutorial step in one command | | [`scripts/check-tutorial.sh`](scripts/check-tutorial.sh) |
 
 ### Check the numbers without QNX
