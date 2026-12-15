@@ -154,6 +154,19 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
 </ul>
 <p>A probe with no tract code in it (<code>bench/src/bin/probe.rs</code>) measured 3.4 GiB/s for <code>memcpy</code> and 4.5 GiB/s for <code>memset</code>. Whether memory speed is what limits this model is an open question.</p>
 
+<h3 id="cores">The same model on more than one core</h3>
+<p>tract can split its matrix multiplies over several threads. Same board and same photo, with the benchmark built with <code>--features multithread</code> and run with <code>--threads N</code>. Three runs of 300 inferences per setting, interleaved, milliseconds:</p>
+<div class="table-scroll"><table>
+  <thead><tr><th>Threads</th><th>p50, run 1</th><th>p50, run 2</th><th>p50, run 3</th><th>Middle run</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td class="num">70.5</td><td class="num">69.6</td><td class="num">70.8</td><td class="num">70.5</td></tr>
+    <tr><td>2</td><td class="num">56.2</td><td class="num">56.5</td><td class="num">56.8</td><td class="num">56.5</td></tr>
+    <tr><td>3</td><td class="num">50.5</td><td class="num">53.4</td><td class="num">53.0</td><td class="num">53.0</td></tr>
+    <tr><td>4</td><td class="num">51.6</td><td class="num">53.9</td><td class="num">53.1</td><td class="num">53.1</td></tr>
+  </tbody>
+</table></div>
+<p>Every run names the photo correctly with the same score. Three cores take 25% off the time, and the fourth adds nothing. This is the benchmark program only: <code>tractd</code> stays on one thread. Raw log: <a href="https://github.com/YCrydev/tract-qnx/blob/main/results/threads-qnx-rpi5.log">results/threads-qnx-rpi5.log</a>.</p>
+
 <h3>The pole demo on the board</h3>
 <p>Ten seconds per case, one motor command every 2 ms, each one an answer from <code>/dev/tract</code>:</p>
 <div class="table-scroll"><table>

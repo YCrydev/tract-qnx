@@ -1,0 +1,290 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), 15 December 2026
+== tract-qnx-bench built with --features multithread; script: rpi5/threads-demo.sh
+$ chmod +x /dev/shmem/tract-qnx-bench-mt; sh /dev/shmem/threads-demo.sh
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+--- run 1, 1 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      65086.69
+  p50      70542.35
+  p99      74886.68
+  p99.9    75377.04
+  max      75377.04
+  mean     70590.52
+jitter (us):
+  stddev    1993.66
+  max-min  10290.35
+--- run 1, 2 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 2 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      52467.24
+  p50      56152.78
+  p99      66854.35
+  p99.9    79779.54
+  max      79779.54
+  mean     56540.88
+jitter (us):
+  stddev    2863.33
+  max-min  27312.30
+--- run 1, 3 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 3 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      47852.61
+  p50      50522.43
+  p99      56010.85
+  p99.9    56658.35
+  max      56658.35
+  mean     51533.48
+jitter (us):
+  stddev    2332.27
+  max-min   8805.74
+--- run 1, 4 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 4 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      49477.69
+  p50      51615.22
+  p99      57505.54
+  p99.9    58345.85
+  max      58345.85
+  mean     52789.22
+jitter (us):
+  stddev    2396.45
+  max-min   8868.17
+--- run 2, 1 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      65088.78
+  p50      69615.41
+  p99      72565.76
+  p99.9    73704.20
+  max      73704.20
+  mean     69466.36
+jitter (us):
+  stddev    1806.13
+  max-min   8615.43
+--- run 2, 2 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 2 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      52264.39
+  p50      56455.80
+  p99      61017.93
+  p99.9    62656.33
+  max      62656.33
+  mean     56612.45
+jitter (us):
+  stddev    2253.81
+  max-min  10391.94
+--- run 2, 3 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 3 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      48404.13
+  p50      53393.26
+  p99      58707.06
+  p99.9    61360.39
+  max      61360.39
+  mean     53719.87
+jitter (us):
+  stddev    2586.95
+  max-min  12956.26
+--- run 2, 4 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 4 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      51126.30
+  p50      53868.28
+  p99      59378.43
+  p99.9    59653.18
+  max      59653.18
+  mean     54923.14
+jitter (us):
+  stddev    2532.12
+  max-min   8526.89
+--- run 3, 1 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      65236.85
+  p50      70835.06
+  p99      75687.89
+  p99.9    76201.54
+  max      76201.54
+  mean     70844.10
+jitter (us):
+  stddev    2419.15
+  max-min  10964.68
+--- run 3, 2 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 2 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      53491.11
+  p50      56823.68
+  p99      61539.43
+  p99.9    62415.04
+  max      62415.04
+  mean     57175.03
+jitter (us):
+  stddev    2180.63
+  max-min   8923.93
+--- run 3, 3 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 3 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      50271.54
+  p50      53026.48
+  p99      58340.24
+  p99.9    58570.30
+  max      58570.30
+  mean     53886.34
+jitter (us):
+  stddev    2457.50
+  max-min   8298.76
+--- run 3, 4 thread(s)
+image:   /proc/boot/grace_hopper_224.ppm
+top-5:
+   74.4%  [652] n03763968 military uniform
+    8.1%  [834] n04350905 suit, suit of clothes
+    4.0%  [457] n02883205 bow tie, bow-tie, bowtie
+    1.9%  [906] n04591157 Windsor tie
+    1.3%  [610] n03595614 jersey, T-shirt, tee shirt
+mlockall: ok
+sched: SCHED_FIFO priority 50
+threads: 4 for matrix multiplies
+os:      qnx aarch64
+model:   /proc/boot/mobilenetv2-7.onnx (324 nodes after optimisation), input [1, 3, 224, 224]
+iters:   300 (after 50 warmup)
+latency (us):
+  min      50322.83
+  p50      53069.78
+  p99      58885.72
+  p99.9    59068.02
+  max      59068.02
+  mean     54156.18
+jitter (us):
+  stddev    2605.60
+  max-min   8745.19
+THREADS_DONE

@@ -131,6 +131,22 @@ check("registering another name is then refused",
       "registering another name is now refused" in text, True,
       "service-abilities-qnx-rpi5.log")
 
+print("\nMobileNetV2 on 1 to 4 cores, Raspberry Pi 5")
+lines = read("threads-qnx-rpi5.log")
+med, n = {}, None
+for l in lines:
+    m = re.match(r"--- run \d, (\d) thread", l)
+    if m:
+        n = int(m.group(1))
+    m = re.match(r"\s*p50\s+([\d.]+)", l)
+    if m and n:
+        med.setdefault(n, []).append(float(m.group(1)) / 1000)
+check("middle of three medians for 1, 2, 3 and 4 threads, ms",
+      [round(sorted(med[k])[1], 1) for k in sorted(med)], [70.5, 56.5, 53.0, 53.1],
+      "threads-qnx-rpi5.log")
+check("runs that name the photo correctly",
+      sum("74.4%" in l and "military uniform" in l for l in lines), 12, "threads-qnx-rpi5.log")
+
 print("\ntractd under a QNX security policy, Raspberry Pi 5")
 lines = read("service-secpol-qnx-rpi5.log")
 

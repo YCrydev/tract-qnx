@@ -10,6 +10,13 @@ tract-onnx = "=0.23.11"
 # tract's own profiler, used by the tract-profile program only
 tract-libcli = { version = "=0.23.11", default-features = false, features = ["hir", "onnx"] }
 libc = "0.2"
+# only for the `multithread` feature below
+tract-linalg = { version = "=0.23.11", optional = true }
+
+[features]
+# `tract-qnx-bench --threads N`: tract's own multithreaded matrix multiply.
+# Off by default, so every other number here is from the single-threaded build.
+multithread = ["dep:tract-linalg", "tract-linalg/multithread-mm"]
 
 [build-dependencies]
 cc = "1"

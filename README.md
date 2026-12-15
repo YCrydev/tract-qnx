@@ -325,6 +325,25 @@ Repeat runs later in the session gave medians of 69 to 71 ms.
 for `memcpy` and 4.5 GiB/s for `memset` (`results/probe-qnx-rpi5.log`).
 Whether memory speed is what limits this model is an open question.
 
+**On more than one core.** tract can split its matrix multiplies over several
+threads. Built with `--features multithread` and run with `--threads N`
+([`rpi5/threads-demo.sh`](rpi5/threads-demo.sh)), three runs of 300 pictures per
+setting, interleaved, `SCHED_FIFO` 50
+([`results/threads-qnx-rpi5.log`](results/threads-qnx-rpi5.log)):
+
+| Threads | Median per picture, three runs (ms) | Middle run |
+|---|---|---|
+| 1 | 70.5, 69.6, 70.8 | 70.5 |
+| 2 | 56.2, 56.5, 56.8 | 56.5 |
+| 3 | 50.5, 53.4, 53.0 | 53.0 |
+| 4 | 51.6, 53.9, 53.1 | 53.1 |
+
+The answer is the same in every run (military uniform, 74.4%). Three cores take
+25% off the time and the fourth adds nothing. Only the matrix multiplies are
+split; the rest of the model still runs on one core. This is the benchmark
+program only: `tractd` stays on one thread, because worker threads would not
+inherit the priority of the client.
+
 **Pole demo through `/dev/tract`**, 10 seconds per case, one command every 2 ms:
 
 | Controller | Commands per second | Answer time p99 | Largest tilt | Result |

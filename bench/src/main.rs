@@ -7,10 +7,12 @@
 //! usage: tract-qnx-bench [--model m.onnx] [--iters N] [--warmup N]
 //!                        [--fifo PRIO] [--mlock] [--csv out.csv | --csv -]
 //!                        [--image img.ppm] [--labels labels.txt]
-//!                        [--hog N] [--deadline US]
+//!                        [--hog N] [--deadline US] [--threads N]
 //!
 //! --hog N starts N busy threads at the default priority, to load the CPUs.
 //! --deadline US counts the runs that took longer than US microseconds.
+//! --threads N lets tract split its matrix multiplies over N threads. Needs a
+//! build with `--features multithread`.
 //!
 //! With --image (a 224x224 binary PPM) the model is treated as an ImageNet
 //! classifier: the picture is the input and the top-5 classes are printed.
@@ -30,10 +32,11 @@ struct Args {
     labels: Option<String>,
     hog: usize,
     deadline_us: Option<f64>,
+    threads: usize,
 }
 
 fn parse_args() -> Args {
-    let mut a = Args { model: None, iters: 10_000, warmup: 500, fifo: None, mlock: false, csv: None, image: None, labels: None, hog: 0, deadline_us: None };
+    let mut a = Args { model: None, iters: 10_000, warmup: 500, fifo: None, mlock: false, csv: None, image: None, labels: None, hog: 0, deadline_us: None, threads: 1 };
     let mut it = std::env::args().skip(1);
     while let Some(k) = it.next() {
         let mut val = || it.next().unwrap_or_else(|| panic!("missing value for {k}"));
@@ -47,6 +50,7 @@ fn parse_args() -> Args {
             "--labels" => a.labels = Some(val()),
             "--hog" => a.hog = val().parse().expect("--hog N"),
             "--deadline" => a.deadline_us = Some(val().parse().expect("--deadline US")),
+            "--threads" => a.threads = val().parse().expect("--threads N"),
             "--mlock" => a.mlock = true,
             other => panic!("unknown argument {other}"),
         }
@@ -121,6 +125,19 @@ fn main() -> TractResult<()> {
             Ok(()) => println!("sched: SCHED_FIFO priority {prio}"),
             Err(e) => println!("sched: SCHED_FIFO FAILED ({e}), running with default policy"),
         }
+    }
+
+    // Started after the scheduling change above: new threads inherit the
+    // priority of the thread that creates them.
+    if args.threads > 1 {
+        #[cfg(feature = "multithread")]
+        {
+            use tract_linalg::multithread::{set_default_executor, Executor};
+            set_default_executor(Executor::multithread(args.threads));
+            println!("threads: {} for matrix multiplies", args.threads);
+        }
+        #[cfg(not(feature = "multithread"))]
+        panic!("--threads needs a build with --features multithread");
     }
 
     for _ in 0..args.warmup {
