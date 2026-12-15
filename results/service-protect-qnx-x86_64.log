@@ -1,0 +1,41 @@
+== QNX 8.0 x86-64 in QEMU/KVM on a cloud VM, 15 December 2026; script: scripts/run-protect.sh; policy: secpol/tractd.secpol; SLM configuration: rpi5/tractd.slm.xml
+QNX localhost 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+--- the policy in force, and the types programs run in
+$ pidin -f a_n | grep -E 'type|slm|tractd'
+     pid type             name
+    8197 -                proc/boot/slm
+    8198 tractd_t         proc/boot/tractd
+exit status 0
+--- a client in a type the policy allows
+$ on -T tract_client_t tract-client --iters 1000
+client:  priority 10, 0 busy threads in the background
+answer from /dev/tract: 16 floats, first [0.018464241, 0.045234278, 0.0755256, -0.11619368]
+round trip over 1000 requests (us): p50 126.61  p99 466.78  p99.9 575.53  max 611.14
+requests: 1000 in 0.14 s (7217 per second)
+exit status 0
+--- a client in a type it does not
+$ on -T tract_denied_t tract-client --iters 1000
+Error: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+exit status 1
+--- the server's own type, asking for a name the policy does not list
+$ on -T tractd_t tractd --dev /dev/tract-other
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract-other (64 floats in, 16 floats out), priority-inheriting channel
+Error: resource manager stopped: Permission denied (os error 13)
+exit status 1
+slog2_api: cannot connect to slogger2 server...errno=No such file or directory
+slm: Component 'tractd' (pid 8198) terminated by uncaught signal 9
+kill 1: tractd pid 8198 killed, SLM started pid 126982, /dev/tract answering again after 49 ms
+slm: Component 'tractd' (pid 126982) terminated by uncaught signal 9
+kill 2: tractd pid 126982 killed, SLM started pid 282633, /dev/tract answering again after 35 ms
+slm: Component 'tractd' (pid 282633) terminated by uncaught signal 9
+kill 3: tractd pid 282633 killed, SLM started pid 425994, /dev/tract answering again after 33 ms
+slm: Component 'tractd' (pid 425994) terminated by uncaught signal 9
+kill 4: tractd pid 425994 killed, SLM started pid 577545, /dev/tract answering again after 41 ms
+slm: Component 'tractd' (pid 577545) terminated by uncaught signal 9
+kill 5: tractd pid 577545 killed, SLM started pid 733194, /dev/tract answering again after 41 ms
+$ pidin -f a_n | grep -E 'type|slm|tractd'
+     pid type             name
+    8197 -                proc/boot/slm
+  733194 tractd_t         proc/boot/tractd
+exit status 0
+TRACT_QNX_DONE

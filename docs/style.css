@@ -56,6 +56,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", Inter, system-ui, sans-serif; }
   content: counter(step); flex: none; width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center;
   font: 700 12px "JetBrains Mono", ui-monospace, monospace; background: #23272f; color: var(--muted);
 }
+.side li.extra a::before { content: "+"; }
 .side li.done a::before { content: "✓"; background: var(--ok); color: #10130f; }
 .side a:hover { background: var(--accent-soft); }
 .side a[aria-current] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }

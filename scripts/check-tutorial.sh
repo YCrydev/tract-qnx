@@ -37,6 +37,10 @@ step "6 service: /dev/tract serves at the caller priority" 'served at: +priority
   env ITERS=2000 scripts/run-service.sh priority
 step "6 service: the real-time controller keeps the pole up" 'FIFO 50: result: +BALANCED' \
   bash -c 'SECONDS_EACH=4 scripts/run-balance.sh | awk "/SCHED_FIFO 50/{f=1} f&&/^result/{print \"FIFO 50: \" \$0}"'
+step "extra: a client the security policy does not list is refused" 'Operation not permitted' \
+  scripts/run-protect.sh
+step "extra: SLM brings tractd back after every one of five kills" 'kill 5: .* answering again' \
+  bash -c "! grep -q 'client FAILED' target/qemu/serial.log && [ \$(grep -c 'answering again after' target/qemu/serial.log) = 5 ] && cat target/qemu/serial.log"
 if [ "${1:-}" = --tests ]; then
   step "extra: tract's test programs build for QNX"        'built\. Now run' scripts/build-tests.sh
   step "extra: tract's own tests pass on QNX"              'TRACT_QNX_DONE'  scripts/run-tests.sh

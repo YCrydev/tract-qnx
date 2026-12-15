@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lock it down and bring it back · tract-qnx</title>
+<link rel="stylesheet" href="../style.css?v=37">
+</head>
+<body>
+<header class="top"><div class="top-inner">
+  <a class="brand" href="../index.html">tract<span>-qnx</span></a>
+  <nav>
+    <a href="../index.html">The port</a>
+    <a href="../tutorial/index.html" aria-current="page">Tutorial</a>
+    <a href="../benchmarks.html">Benchmarks</a>
+    <a href="https://github.com/sonos/tract">Upstream tract</a>
+    <a class="gh" href="https://github.com/YCrydev/tract-qnx">GitHub</a>
+  </nav>
+</div></header>
+<div class="wrap">
+<div class="layout">
+  <aside class="side"><h4>Tutorial · extra</h4><div class="bar"><i style="width:86%"></i></div><ol start="0">
+    <li><a href="index.html">Overview</a></li>
+    <li class="done"><a href="01-setup.html">Set up the toolchain</a></li>
+    <li class="done"><a href="02-port.html">Build tract for QNX</a></li>
+    <li class="done"><a href="03-boot.html">Boot QNX in QEMU</a></li>
+    <li class="done"><a href="04-classify.html">Classify a picture</a></li>
+    <li class="done"><a href="05-measure.html">Measure latency and jitter</a></li>
+    <li class="done"><a href="06-service.html">Serve it as /dev/tract</a></li>
+    <li><a href="07-hardware.html">Run it on a Raspberry Pi 5</a></li>
+    <li class="extra"><a href="extra-protect.html" aria-current="page">Extra: lock it down and bring it back</a></li>
+  </ol></aside>
+  <main>
+<p class="eyebrow">Extra, after step 6</p>
+<h1>Lock it down and bring it back</h1>
+<p class="lede">A service on a machine has two more questions to answer: who may talk to it, and what happens when it dies. QNX answers both outside your program, with a security policy and the System Launch and Monitor (SLM). Neither needs a change to <code>tractd</code>.</p>
+
+<h2>Run it</h2>
+<pre>scripts/run-protect.sh</pre>
+<p>This compiles the policy, puts it in the boot image, boots QNX in QEMU, checks who is let in and who is refused, then kills the server five times.</p>
+
+<h2>The policy</h2>
+<p>Every process runs in a <em>security type</em>. The policy lists what each type may do, and the kernel refuses the rest, even to root. This is all of <code>secpol/tractd.secpol</code>:</p>
+<pre># QNX 8.0 security policy for tractd.
+#
+# Everything that is already running when the policy is pushed stays in the
+# reserved type "default" (type id 0) and keeps working.
+type default;
+allow_attach default /...;
+allow_link   default /...;
+
+# tractd may attach its two names and nothing else, lock its memory, and
+# accept connections. All other privileged abilities are denied and locked
+# by the policy itself.
+type tractd_t;
+allow_attach tractd_t { /dev/tract /dev/tract-info };
+allow tractd_t self:ability { mem_lock };
+allow tractd_t self:channel connect;
+
+# A client type that may talk to tractd, and one that may not.
+type tract_client_t;
+allow tract_client_t tractd_t:channel connect;
+
+# A type needs at least one rule to be usable. This one may only talk to itself.
+type tract_denied_t;
+allow tract_denied_t self:channel connect;
+</pre>
+<p>Compile it on the host, load it on the target, and start a program in a type:</p>
+<pre>secpolcompile -m -o secpol.bin secpol/tractd.secpol     # host
+secpolpush                                              # target, reads /proc/boot/secpol.bin
+on -T tractd_t tractd --mlock                           # target</pre>
+
+<h2>Test both sides</h2>
+<p>A policy that has only been seen to allow things has not been tested. Ask once from a type that is listed and once from one that is not:</p>
+<pre>$ pidin -f a_n | grep -E 'type|slm|tractd'
+     pid type             name
+    8197 -                proc/boot/slm
+    8198 tractd_t         proc/boot/tractd
+$ on -T tract_client_t tract-client --iters 1000
+requests: 1000 in 0.14 s (7217 per second)
+exit status 0
+$ on -T tract_denied_t tract-client --iters 1000
+Error: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+exit status 1
+$ on -T tractd_t tractd --dev /dev/tract-other
+Error: resource manager stopped: Permission denied (os error 13)
+exit status 1</pre>
+<p>The last one is the server itself. Its type may register two names, so a third is refused although it runs as root.</p>
+
+<h2>Start it again when it dies</h2>
+<p>SLM starts programs from an XML file and watches them. <code>repair</code> set to <code>restart</code> starts the program again when it dies, and <code>type</code> puts it back in its security type. This is <code>rpi5/tractd.slm.xml</code>, used unchanged in QEMU and on the board:</p>
+<pre>&lt;?xml version="1.0"?>
+&lt;!-- QNX System Launch and Monitor (SLM) configuration for tractd.
+     SLM starts tractd in the security type tractd_t (secpol/tractd.secpol),
+     waits until /dev/tract exists, and starts it again whenever it dies. -->
+&lt;SLM:system>
+    &lt;SLM:component name="tractd">
+        &lt;SLM:command>/proc/boot/tractd&lt;/SLM:command>
+        &lt;SLM:args>--mlock&lt;/SLM:args>
+        &lt;SLM:type>tractd_t&lt;/SLM:type>
+        &lt;SLM:stdout>/dev/shmem/tractd.log&lt;/SLM:stdout>
+        &lt;SLM:stderr>/dev/shmem/tractd.log&lt;/SLM:stderr>
+        &lt;SLM:waitfor wait="pathname">/dev/tract&lt;/SLM:waitfor>
+        &lt;SLM:repair>restart&lt;/SLM:repair>
+    &lt;/SLM:component>
+&lt;/SLM:system>
+</pre>
+<pre>slm -V -R 30/min /proc/boot/tractd.slm.xml &amp;</pre>
+<p>The script kills <code>tractd</code> with <code>SIGKILL</code> and waits until a fresh server answers <code>/dev/tract-info</code>:</p>
+<pre style="white-space:pre-wrap">kill 1: tractd pid 8198 killed, SLM started pid 126982, /dev/tract answering again after 49 ms
+kill 2: tractd pid 126982 killed, SLM started pid 282633, /dev/tract answering again after 35 ms
+kill 3: tractd pid 282633 killed, SLM started pid 425994, /dev/tract answering again after 33 ms
+kill 4: tractd pid 425994 killed, SLM started pid 577545, /dev/tract answering again after 41 ms
+kill 5: tractd pid 577545 killed, SLM started pid 733194, /dev/tract answering again after 41 ms</pre>
+<div class="table-scroll"><table>
+  <thead><tr><th>Where</th><th class="num">Kills</th><th class="num">Answering again after</th><th>Log</th></tr></thead>
+  <tbody>
+    <tr><td>Raspberry Pi 5</td><td class="num">5</td><td class="num">13 to 16 ms</td><td><code>results/service-slm-qnx-rpi5.log</code></td></tr>
+    <tr><td>QEMU x86-64 on a cloud VM</td><td class="num">5</td><td class="num">33 to 49 ms</td><td><code>results/service-protect-qnx-x86_64.log</code></td></tr>
+  </tbody>
+</table></div>
+
+<h2>Four things to know before you try</h2>
+<ul>
+  <li><strong>"Unable to open policy file".</strong> <code>on -T</code> looks up type names in <code>/proc/boot/secpol.bin</code>. If you push a policy from somewhere else, link it there first: <code>ln -sPf /dev/shmem/secpol.bin /proc/boot/secpol.bin</code>.</li>
+  <li><strong>"Security type invalid".</strong> A type that is declared but has no rule cannot be used. Give it one, as <code>tract_denied_t</code> has above.</li>
+  <li><strong><code>pipe</code> refused at boot.</strong> With this policy already loaded, QNX's <code>pipe</code> service could not register ("Permission denied") and every shell pipeline failed. The script starts <code>pipe</code> first, then loads the policy.</li>
+  <li><strong>SLM stops trying.</strong> By default it allows two recoveries a minute. Five kills in a row need <code>-R</code>, here <code>30/min</code>.</li>
+</ul>
+
+<div class="note"><strong>Limits.</strong> Only <code>tractd</code> and the test clients have types of their own; everything else keeps the default type, which this policy leaves open. On the Raspberry Pi the policy was pushed after boot, from the RAM disk; in QEMU it is loaded by the boot script. The restart times are for the small test network, measured by a shell loop on the target that adds a few milliseconds of its own. A large model takes longer to load.</div>
+    <div class="pager"><a href="06-service.html"><small>Back to step 6</small>Serve it as /dev/tract</a><a class="next" href="07-hardware.html"><small>Step 7</small>Run it on a Raspberry Pi 5</a></div>
+  </main>
+</div>
+</div>
+<footer>tract-qnx is MIT licensed. tract is by Sonos, under MIT or Apache-2.0. QNX is a trademark of BlackBerry Limited; this project is not affiliated with BlackBerry.</footer>
+<script src="../data/samples.js?v=36"></script>
+<script src="../data/load.js"></script>
+<script src="../data/balance.js"></script>
+<script src="../viz.js?v=37"></script>
+</body>
+</html>

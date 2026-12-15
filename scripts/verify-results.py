@@ -172,6 +172,16 @@ check("still in the type tractd_t after the last restart",
       bool(re.match(r"\s*\d+ tractd_t\s+proc/boot/tractd", after("--- after 5 kills", 5).splitlines()[-1])),
       True, "service-slm-qnx-rpi5.log")
 
+print("\nPolicy loaded at boot and five restarts, QEMU x86-64")
+lines = read("service-protect-qnx-x86_64.log")
+back = [int(m.group(1)) for l in lines
+        for m in [re.search(r"answering again after (\d+) ms", l)] if m]
+check("restarts, fastest and slowest return, ms", (len(back), min(back), max(back)) if back else None,
+      (5, 33, 49), "service-protect-qnx-x86_64.log")
+check("client in a type with no rule is refused",
+      "Operation not permitted" in after("$ on -T tract_denied_t tract-client", 3), True,
+      "service-protect-qnx-x86_64.log")
+
 print("\nPole demo through /dev/tract, Raspberry Pi 5")
 lines = read("balance-qnx-rpi5.log")
 rate = result = None

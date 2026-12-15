@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Serve it as /dev/tract · tract-qnx</title>
-<link rel="stylesheet" href="../style.css?v=36">
+<link rel="stylesheet" href="../style.css?v=37">
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -28,6 +28,7 @@
     <li class="done"><a href="05-measure.html">Measure latency and jitter</a></li>
     <li><a href="06-service.html" aria-current="page">Serve it as /dev/tract</a></li>
     <li><a href="07-hardware.html">Run it on a Raspberry Pi 5</a></li>
+    <li class="extra"><a href="extra-protect.html">Extra: lock it down and bring it back</a></li>
   </ol></aside>
   <main>
 <p class="eyebrow">Step 6</p>
@@ -152,6 +153,9 @@ result:     BALANCED for 10 s, largest tilt 1.1 degrees</pre>
 <h2>What that means for a machine</h2>
 <p>A robot arm following a moving part acts on an answer that is one round trip old. The gap that opens is the part's speed times that delay.</p>
 <div data-viz="robot"></div>
+
+<h2>Going further</h2>
+<p>Dropping powers protects the rest of the system from <code>tractd</code>. To decide who may call it, and to start it again when it dies, see <a href="extra-protect.html">Lock it down and bring it back</a>.</p>
 
 <div class="note"><strong>Limits.</strong> One request is served at a time, and the server keeps one result, so this version suits one client per model. All timings on this page are from QEMU on a cloud VM, not hardware; the same service also ran on a <a href="../benchmarks.html#pi5">real Raspberry Pi 5</a>.</div>
     <div class="pager"><a href="05-measure.html"><small>Previous</small>Measure latency and jitter</a><a class="next" href="07-hardware.html"><small>Next · step 7</small>Run it on a Raspberry Pi 5</a></div>

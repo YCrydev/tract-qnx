@@ -374,8 +374,10 @@ running kernel with `secpolpush`, and `tractd` started with `on -T tractd_t`
 Limits: the policy is pushed after boot, from the RAM disk, on a system that
 started without one. It is not built into the boot image. Everything that was
 already running keeps the default type; only `tractd` and the test clients are
-confined. This was run on the Pi only: it is not part of the QEMU scripts or
-`scripts/check-tutorial.sh`, and it is not in the demo video.
+confined. In QEMU, `scripts/run-protect.sh` repeats the allowed and refused
+cases and the restarts below with the policy loaded by the boot script
+([`results/service-protect-qnx-x86_64.log`](results/service-protect-qnx-x86_64.log);
+tractd was back 33 to 49 ms after each of five kills there).
 
 **Restart on crash.** QNX's System Launch and Monitor starts `tractd` from
 [`rpi5/tractd.slm.xml`](rpi5/tractd.slm.xml), in the type `tractd_t`, and
