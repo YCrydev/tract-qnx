@@ -51,11 +51,12 @@
     requestAnimationFrame(tick);
   });
 
-  // Hero panel: the priority-inheritance control, measured on QNX 8.0.
+  // Hero panel: the priority-inheritance control, measured on the Raspberry Pi 5
+  // (results/service-control-qnx-rpi5-1..3.log, worst of the three runs).
   const ctl = document.getElementById("ctl");
   if (ctl) {
     const R = {
-      on: ["0", "0.38 ms", "QNX runs the server at the client's priority, 50, so the load at priority 30 cannot hold it up. Same result in 3 of 3 runs."],
+      on: ["0", "0.24 ms", "All four cores are busy at priority 30. QNX runs the server at the client's priority, 50, so nothing holds it up. Same result in 3 of 3 runs."],
       off: ["501", "8.2 ms", "On a fixed-priority channel the server stays at priority 10, below the load at 30, and one request in ten waits. Same result in 3 of 3 runs."],
     };
     const set = (k) => {
@@ -67,6 +68,57 @@
     };
     ctl.querySelectorAll("[data-inh]").forEach((b) => (b.onclick = () => set(b.dataset.inh)));
     set("on");
+  }
+
+  // Film: nothing loads from YouTube until someone presses play or a chapter.
+  const film = document.querySelector(".film");
+  if (film) {
+    const play = (t) => {
+      const f = document.createElement("iframe");
+      f.src = `https://www.youtube-nocookie.com/embed/${film.dataset.yt}?autoplay=1&rel=0&start=${t}`;
+      f.title = "tract-qnx film";
+      f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      film.replaceChildren(f);
+    };
+    const on = (a, t) => a.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      play(t);
+      film.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    });
+    on(film.querySelector(".film-play"), 0);
+    document.querySelectorAll(".chapters a").forEach((a) => on(a, a.dataset.t));
+  }
+
+  // Five kills: replay the measured restart times, 50 times slower.
+  const go = document.getElementById("kill-go");
+  if (go && !reduced) {
+    const rows = [...document.querySelectorAll(".kills li")];
+    const say = document.getElementById("kill-say");
+    const rest = say.innerHTML;
+    const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    go.hidden = false;
+    go.onclick = async () => {
+      go.disabled = true;
+      rows.forEach((li) => li.classList.add("todo"));
+      for (const [i, li] of rows.entries()) {
+        const ms = Number(li.dataset.ms);
+        say.textContent = `Kill ${i + 1}: the server is gone`;
+        say.className = "kill-say down";
+        await wait(350);
+        li.style.setProperty("--t", `${ms * 50}ms`);
+        li.classList.remove("todo");
+        await wait(ms * 50);
+        say.textContent = `Answering again after ${ms} ms`;
+        say.className = "kill-say up";
+        await wait(650);
+      }
+      say.className = "kill-say";
+      say.innerHTML = rest;
+      go.disabled = false;
+    };
   }
 
   // Status list: switch architecture.
@@ -82,7 +134,7 @@
     });
   };
   tabs.forEach((b) => (b.onclick = () => show(b.dataset.arch)));
-  if (items.length) show("x86");
+  if (items.length) show("arm");
 
   // Copy buttons on code blocks.
   document.querySelectorAll(".wrap > section pre, .wrap > pre").forEach((pre) => {
