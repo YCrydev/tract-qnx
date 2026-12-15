@@ -1,0 +1,23 @@
+# QNX 8.0 security policy for tractd.
+#
+# Everything that is already running when the policy is pushed stays in the
+# reserved type "default" (type id 0) and keeps working.
+type default;
+allow_attach default /...;
+allow_link   default /...;
+
+# tractd may attach its two names and nothing else, lock its memory, and
+# accept connections. All other privileged abilities are denied and locked
+# by the policy itself.
+type tractd_t;
+allow_attach tractd_t { /dev/tract /dev/tract-info };
+allow tractd_t self:ability { mem_lock };
+allow tractd_t self:channel connect;
+
+# A client type that may talk to tractd, and one that may not.
+type tract_client_t;
+allow tract_client_t tractd_t:channel connect;
+
+# A type needs at least one rule to be usable. This one may only talk to itself.
+type tract_denied_t;
+allow tract_denied_t self:channel connect;

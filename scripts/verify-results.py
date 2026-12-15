@@ -131,6 +131,34 @@ check("registering another name is then refused",
       "registering another name is now refused" in text, True,
       "service-abilities-qnx-rpi5.log")
 
+print("\ntractd under a QNX security policy, Raspberry Pi 5")
+lines = read("service-secpol-qnx-rpi5.log")
+
+
+def after(marker, n=4):
+    for i, l in enumerate(lines):
+        if marker in l:
+            return "\n".join(lines[i:i + n])
+    return ""
+
+
+check("tractd runs in the type tractd_t",
+      any(re.match(r"\s*\d+ tractd_t\s+proc/boot/tractd", l) for l in lines), True,
+      "service-secpol-qnx-rpi5.log")
+check("client in the allowed type gets its answers",
+      "requests: 5000" in after("$ on -T tract_client_t", 6), True,
+      "service-secpol-qnx-rpi5.log")
+check("client in a type with no rule is refused",
+      "Operation not permitted" in after("$ on -T tract_denied_t /proc/boot/tract-client", 3),
+      True, "service-secpol-qnx-rpi5.log")
+check("a name the policy does not list is refused",
+      "Permission denied" in after("$ on -T tractd_t /proc/boot/tractd --dev /dev/tract-other", 4),
+      True, "service-secpol-qnx-rpi5.log")
+m = re.search(r"deadline: 1000 us, missed (\d+) of (\d+)", "\n".join(lines))
+check("requests over 1 ms through the confined server, load on all cores",
+      (int(m.group(1)), int(m.group(2))) if m else None, (0, 5000),
+      "service-secpol-qnx-rpi5.log")
+
 print("\nPole demo through /dev/tract, Raspberry Pi 5")
 lines = read("balance-qnx-rpi5.log")
 rate = result = None

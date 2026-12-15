@@ -1,0 +1,89 @@
+== Raspberry Pi 5 Model B Rev 1.1 (8 GB, revision d04171), QNX 8.0.0 2026/10/30 RaspberryPi5 aarch64le (BSP build 738, image run from RAM), 15 December 2026
+== policy: secpol/tractd.secpol, compiled with secpolcompile -m; script: rpi5/secpol-demo.sh
+$ sh /dev/shmem/secpol-demo.sh
+QNX localhost 8.0.0 2026/10/30-09:09:47EDT RaspberryPi5 aarch64le
+--- push the policy into the running kernel
+$ /dev/shmem/secpolpush /dev/shmem/secpol.bin
+exit status 0
+$ ln -sPf /dev/shmem/secpol.bin /proc/boot/secpol.bin
+exit status 0
+$ /dev/shmem/secpol -Q
+policy id:26015855
+exit status 0
+--- start tractd in type tractd_t
+$ on -T tractd_t /proc/boot/tractd --mlock &
+tractd: memory locked
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract (64 floats in, 16 floats out), priority-inheriting channel
+tractd: abilities denied and locked: pathspace spawn fork setuid setgid reboot interrupt io
+tractd: check: registering another name is now refused (Permission denied)
+$ ls -l /dev/tract /dev/tract-info
+crw-rw-rw-  1 root root 0,   1 1970-01-01 00:21 /dev/tract
+cr--r--r--  1 root root 0,   1 1970-01-01 00:21 /dev/tract-info
+exit status 0
+$ pidin -f a_n | grep -E 'type|tractd|io-sock|sshd'
+     pid type             name
+  176144 -                sbin/io-sock
+  245780 -                usr/sbin/sshd
+188235804 tractd_t         proc/boot/tractd
+exit status 0
+--- client with no type (root shell), SCHED_FIFO 50, CPUs busy (4 threads)
+$ /proc/boot/tract-client --iters 5000 --deadline 100 --hog 4 --fifo 50
+client:  priority 50, 4 busy threads in the background
+answer from /dev/tract: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 26.18  p99 28.13  p99.9 44.15  max 208.04
+requests: 5000 in 0.13 s (37890 per second)
+deadline: 100 us, missed 1 of 5000 (0.02%)
+exit status 0
+--- client in type tract_client_t: the policy allows it to connect
+$ on -T tract_client_t /proc/boot/tract-client --iters 5000 --deadline 100 --hog 4 --fifo 50
+client:  priority 50, 4 busy threads in the background
+answer from /dev/tract: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 26.20  p99 27.56  p99.9 35.65  max 213.06
+requests: 5000 in 0.13 s (37930 per second)
+deadline: 100 us, missed 1 of 5000 (0.02%)
+exit status 0
+--- client in type tract_denied_t: no rule lets it connect, must be refused
+$ on -T tract_denied_t /proc/boot/tract-client --iters 10
+Error: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+exit status 1
+$ on -T tract_denied_t cat /dev/tract-info
+cat: /dev/tract-info: Operation not permitted
+exit status 1
+--- a second tractd in type tractd_t asks for a name the policy does not list: must be refused
+$ on -T tractd_t /proc/boot/tractd --dev /dev/tract-other
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract-other (64 floats in, 16 floats out), priority-inheriting channel
+Error: resource manager stopped: Permission denied (os error 13)
+exit status 1
+$ ls /dev/tract-other
+ls: /dev/tract-other: No such file or directory
+exit status 1
+--- a tractd in type tract_denied_t, which has no attach rule: must be refused
+$ on -T tract_denied_t /proc/boot/tractd --dev /dev/tract-other
+tractd: serving synthetic-mlp-64x256x256x16 at /dev/tract-other (64 floats in, 16 floats out), priority-inheriting channel
+Error: resource manager stopped: Operation not permitted (os error 1)
+exit status 1
+$ ls /dev/tract-other
+ls: /dev/tract-other: No such file or directory
+exit status 1
+--- priority inheritance through the confined server: load at SCHED_FIFO 30 on all 4 cores, one request per millisecond
+$ /proc/boot/tract-client --iters 5000 --period 1000 --deadline 1000 --fifo 50 --hog 4 --hog-fifo 30
+client:  priority 50, 4 busy threads at SCHED_FIFO 30, busy 8 ms of every 10 ms
+answer from /dev/tract: 16 floats, first [0.018464236, 0.045234293, 0.0755256, -0.116193645]
+round trip over 5000 requests (us): p50 27.43  p99 65.63  p99.9 129.39  max 198.09
+requests: 5000 in 5.00 s (1000 per second)
+deadline: 1000 us, missed 0 of 5000 (0.00%)
+exit status 0
+$ cat /dev/tract-info
+model:      synthetic-mlp-64x256x256x16
+channel:    inherits the client's priority
+requests:   15000
+inference:  last 22.44 us, worst 195.33 us
+served at:  priority 50 (last request), 50..50 (all requests)
+            priority 50: 15000 requests
+abilities:  pathspace spawn fork setuid setgid reboot interrupt io: denied and locked
+exit status 0
+$ pidin -f a_n | grep -E 'type|tractd'
+     pid type             name
+188235804 tractd_t         proc/boot/tractd
+exit status 0
+stopped

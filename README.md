@@ -25,6 +25,7 @@ Tutorial site: https://ycrydev.github.io/tract-qnx/
 | MobileNetV2 gives the right answer on the board | 0:46 | [`results/mobilenet-qnx-rpi5.log`](results/mobilenet-qnx-rpi5.log) |
 | `/dev/tract` and the priority-inheritance control (0 against 501 of 5,000 late) | 1:04 | [`bench/c/resmgr.c`](bench/c/resmgr.c), [`results/service-control-qnx-rpi5-1.log`](results/service-control-qnx-rpi5-1.log) (also `-2`, `-3`) |
 | The service gives up its privileges | 1:34 | [`results/service-abilities-qnx-rpi5.log`](results/service-abilities-qnx-rpi5.log) |
+| `tractd` confined by a QNX security policy on the board (added after the video) | | [`secpol/tractd.secpol`](secpol/tractd.secpol), [`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log) |
 | tract's own tests pass on the board (5,355 pass, 0 fail) | 1:47 | [`results/tract-tests-qnx-rpi5.log`](results/tract-tests-qnx-rpi5.log), [`scripts/run-tests.sh`](scripts/run-tests.sh) |
 | What went upstream | 2:04 | [What needed porting](#what-needed-porting) |
 | Every tutorial step in one command | | [`scripts/check-tutorial.sh`](scripts/check-tutorial.sh) |
@@ -42,8 +43,8 @@ It reads the raw logs in `results/` and recomputes the figures this page
 states: the test totals on the Raspberry Pi 5 and both QEMU targets (it adds up
 every `test result:` line), the MobileNetV2 answer on QNX against Linux on the
 same board, the late requests and worst round trips in all three runs of the
-priority-inheritance control, the abilities `tractd` gives up, and the pole
-demo's command rate. It exits non-zero if any of them disagrees.
+priority-inheritance control, the abilities `tractd` gives up, the allowed and
+refused cases under the security policy, and the pole demo's command rate. It exits non-zero if any of them disagrees.
 
 ## Status
 
@@ -64,6 +65,7 @@ demo's command rate. It exits non-zero if any of them disagrees.
 | Resource manager (`resmgr_attach`, `dispatch_create`, `iofunc_func_init`) | serves the model as `/dev/tract` and `/dev/tract-info`, so any process runs inference with `open`, `write`, `read` | `bench/c/resmgr.c`, `bench/src/bin/tractd.rs`, client `bench/src/bin/tract-client.rs` |
 | Priority inheritance over message passing, and its control `ChannelCreate(_NTO_CHF_FIXED_PRIORITY)` | the server answers at the client's priority; the fixed-priority channel shows what happens without it (0 against 501 of 5,000 requests late) | `bench/c/resmgr.c`, `ITERS=2000 scripts/run-service.sh priority`, `results/service-control-qnx-*.log` |
 | `procmgr_ability` | once `/dev/tract` is registered, `tractd` denies and locks the root abilities it no longer needs (pathspace, spawn, fork, setuid, setgid, reboot, interrupt, io), then checks that registering another name is refused | `bench/c/resmgr.c`, `results/service-abilities-qnx-x86_64.log` |
+| Security policy (`secpolcompile`, `secpolpush`, `on -T`) | on the Raspberry Pi 5, `tractd` runs in its own type, `tractd_t`, which may register `/dev/tract` and `/dev/tract-info` and nothing else. A client in a type the policy allows gets answers; a client in a type it does not is refused | [`secpol/tractd.secpol`](secpol/tractd.secpol), [`rpi5/secpol-demo.sh`](rpi5/secpol-demo.sh), [`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log) |
 | `mlockall` and `SCHED_FIFO` | memory locked and real-time priority for the inference thread and the pole controller | `bench/src/lib.rs`, `bench/src/main.rs`, `bench/src/bin/balance.rs` |
 | `qcc` toolchain and the `x86_64-pc-qnx` / `aarch64-unknown-qnx` Rust targets | builds tract and its SIMD kernels for QNX 8.0 | `scripts/build-qnx.sh`, `rust-toolchain.toml`, `patches/inventory-0.3.25-qnx.patch`, `patches/memmap2-0.9.12-qnx.patch` |
 | `mkifs` boot images | QEMU images that boot QNX 8.0 and run the benchmark, the service and tract's tests | `qemu/bench.build.in`, `qemu/bench-aarch64.build.in`, `scripts/run-qemu.sh`, `scripts/run-tests.sh` |
@@ -350,6 +352,27 @@ With the load on only two of the four cores, as in the QEMU script, neither
 channel is late: the fixed-priority server finds a free core. With four
 default-priority busy threads, a default-priority client gets a 4.0 ms median
 round trip and a `SCHED_FIFO` 50 client 26.6 us.
+
+**Under a QNX security policy.** [`secpol/tractd.secpol`](secpol/tractd.secpol)
+gives `tractd` its own type. Compiled with `secpolcompile`, pushed into the
+running kernel with `secpolpush`, and `tractd` started with `on -T tractd_t`
+([`rpi5/secpol-demo.sh`](rpi5/secpol-demo.sh),
+[`results/service-secpol-qnx-rpi5.log`](results/service-secpol-qnx-rpi5.log)):
+
+| Who | Asks for | Result |
+|---|---|---|
+| `tractd` in `tractd_t` | `/dev/tract`, `/dev/tract-info`, locked memory | serves; `pidin` shows the type `tractd_t` |
+| client in `tract_client_t` | connect to `/dev/tract` | 5,000 answers |
+| client in `tract_denied_t` | connect to `/dev/tract` | refused, "Operation not permitted" |
+| a second `tractd` in `tractd_t` | `/dev/tract-other`, a name the policy does not list | refused, "Permission denied" |
+| a `tractd` in `tract_denied_t` | any name | refused, "Operation not permitted" |
+| `SCHED_FIFO` 50 client, load at 30 on all four cores | 5,000 requests, one per millisecond | 0 over 1 ms, so priority inheritance still works through the confined server |
+
+Limits: the policy is pushed after boot, from the RAM disk, on a system that
+started without one. It is not built into the boot image. Everything that was
+already running keeps the default type; only `tractd` and the test clients are
+confined. This was run on the Pi only: it is not part of the QEMU scripts or
+`scripts/check-tutorial.sh`, and it is not in the demo video.
 
 **tract's own unit tests** on the board: 5,355 passed, 0 failed, 6 ignored
 upstream, the same counts as in the emulated ARM guest
