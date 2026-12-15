@@ -11,6 +11,24 @@ crates.io.
 Demo video (2:47): https://youtu.be/QOFQM2uScK0 ·
 Tutorial site: https://ycrydev.github.io/tract-qnx/
 
+[![The Raspberry Pi 5 that runs QNX 8.0 and tract in this project, filmed on a phone](docs/assets/pi5-boot.jpg)](https://youtu.be/QOFQM2uScK0)
+
+*A frame from the demo video: the Raspberry Pi 5 that ran everything in the
+"On real hardware" section below.*
+
+## Where to look
+
+| What to check | In the video | In this repository |
+|---|---|---|
+| It runs on QNX 8.0 on a real board | 0:16 | [`results/probe-qnx-rpi5.log`](results/probe-qnx-rpi5.log), [`scripts/build-rpi5-image.sh`](scripts/build-rpi5-image.sh) |
+| The boot fault found by blinking the LED | 0:36 | [`patches/bsp-rpi5-startup-led-stages.patch`](patches/bsp-rpi5-startup-led-stages.patch), [tutorial step 7](docs/tutorial/07-hardware.html) |
+| MobileNetV2 gives the right answer on the board | 0:46 | [`results/mobilenet-qnx-rpi5.log`](results/mobilenet-qnx-rpi5.log) |
+| `/dev/tract` and the priority-inheritance control (0 against 501 of 5,000 late) | 1:04 | [`bench/c/resmgr.c`](bench/c/resmgr.c), [`results/service-control-qnx-rpi5-1.log`](results/service-control-qnx-rpi5-1.log) (also `-2`, `-3`) |
+| The service gives up its privileges | 1:34 | [`results/service-abilities-qnx-rpi5.log`](results/service-abilities-qnx-rpi5.log) |
+| tract's own tests pass on the board (5,355 pass, 0 fail) | 1:47 | [`results/tract-tests-qnx-rpi5.log`](results/tract-tests-qnx-rpi5.log), [`scripts/run-tests.sh`](scripts/run-tests.sh) |
+| What went upstream | 2:04 | [What needed porting](#what-needed-porting) |
+| Every tutorial step in one command | | [`scripts/check-tutorial.sh`](scripts/check-tutorial.sh) |
+
 ## Status
 
 | Step | x86_64 (`x86_64-pc-qnx`) | aarch64 (`aarch64-unknown-qnx`) |
